@@ -8,3 +8,10 @@ data/*.png
 .ipynb_checkpoints/
 .vscode/
 .DS_Store
+
+# Local SQLite & Streamlit symlinks
+*.db
+*.db-wal
+*.db-shm
+.agents/
+.claude/

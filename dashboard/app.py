@@ -5,15 +5,24 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-from sim.factory import generate_order, run_simulation
+from sim.factory import generate_order, load_order, run_simulation
+from optimizer import run_optimizer
 from bridge.plc_bridge import PLCBridge
+from data.db import (
+    init_db,
+    log_event,
+    log_optimizer_run,
+    get_telemetry_history,
+    get_recent_events,
+)
 
 
 # ==================================================
 # CONFIGURATION
 # ==================================================
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
+init_db()
 RESULTS = ROOT / "experiments" / "results"
 
 st.set_page_config(
@@ -39,7 +48,7 @@ def load_csv(filename):
 exp1 = load_csv("exp1_baselines_raw.csv")
 exp2 = load_csv("exp2_twin_validation.csv")
 exp3 = load_csv("exp3_solver_benchmark.csv")
-exp4 = load_csv("exp4_demand_surge.csv")
+exp4 = load_csv("exp5_demand_surge.csv")
 
 
 # ==================================================
@@ -337,67 +346,36 @@ elif page == "PLC Control":
 
     c1, c2, c3 = st.columns(3)
 
-    if c1.button(
-        "START SYSTEM",
-        use_container_width=True
-    ):
-
+    if c1.button("START SYSTEM", use_container_width=True):
         try:
-
             def start_system(plc):
-
                 if plc.read_coil("E_Stop"):
-                    raise RuntimeError(
-                        "Emergency Stop is active. "
-                        "Clear E-Stop before starting."
-                    )
-
+                    raise RuntimeError("Emergency Stop is active. Clear E-Stop before starting.")
+                if plc.read_coil("Fault_S2"):
+                    raise RuntimeError("Station 2 Fault is active. Clear fault before starting.")
                 plc.write_coil("System_Start", True)
 
             plc_execute(start_system)
-
-            st.success("System started.")
-
+            st.success("System_Start sent to PLC.")
         except Exception as error:
             st.error(str(error))
 
-    if c2.button(
-        "STOP SYSTEM",
-        use_container_width=True
-    ):
-
+    if c2.button("STOP SYSTEM", use_container_width=True):
         try:
-
-            def stop_system(plc):
-
-                plc.write_coil("Conveyor_Run", False)
-                plc.write_coil("System_Start", False)
-
-            plc_execute(stop_system)
-
-            st.warning("System stopped.")
-
+            # Only clear System_Start; PLC owns Conveyor_Run
+            plc_execute(lambda plc: plc.write_coil("System_Start", False))
+            st.warning("System_Start cleared. PLC halted conveyor.")
         except Exception as error:
             st.error(str(error))
 
-    if c3.button(
-        "EMERGENCY STOP",
-        use_container_width=True,
-        type="primary"
-    ):
-
+    if c3.button("EMERGENCY STOP", use_container_width=True, type="primary"):
         try:
-
             def emergency_stop(plc):
-
                 plc.write_coil("E_Stop", True)
-                plc.write_coil("Conveyor_Run", False)
                 plc.write_coil("System_Start", False)
 
             plc_execute(emergency_stop)
-
-            st.error("Emergency Stop activated.")
-
+            st.error("Emergency Stop activated. PLC safety interlock engaged.")
         except Exception as error:
             st.error(str(error))
 
@@ -406,96 +384,75 @@ elif page == "PLC Control":
     # ==============================================
 
     st.divider()
-
     st.subheader("Safety and Fault Controls")
 
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
 
-    if c1.button(
-        "RESET E-STOP",
-        use_container_width=True
-    ):
-
+    if c1.button("RESET E-STOP", use_container_width=True):
         try:
-
-            plc_execute(
-                lambda plc: plc.write_coil("E_Stop", False)
-            )
-
-            st.success(
-                "E-Stop signal cleared. "
-                "System remains stopped."
-            )
-
+            plc_execute(lambda plc: plc.write_coil("E_Stop", False))
+            st.success("E-Stop cleared. Click START SYSTEM to resume.")
         except Exception as error:
             st.error(str(error))
 
-    if c2.button(
-        "ENABLE STATION 2 FAULT",
-        use_container_width=True
-    ):
-
+    if c2.button("INJECT STATION 2 FAULT", use_container_width=True):
         try:
-
-            plc_execute(
-                lambda plc: plc.write_coil("Fault_S2", True)
-            )
-
-            st.warning("Station 2 fault enabled.")
-
+            plc_execute(lambda plc: plc.write_coil("Fault_S2", True))
+            st.warning("Station 2 Fault injected. PLC interlock engaged.")
         except Exception as error:
             st.error(str(error))
 
-    if st.button("CLEAR STATION 2 FAULT"):
-
+    if c3.button("CLEAR STATION 2 FAULT", use_container_width=True):
         try:
-
-            plc_execute(
-                lambda plc: plc.write_coil("Fault_S2", False)
-            )
-
-            st.success("Station 2 fault cleared.")
-
+            plc_execute(lambda plc: plc.write_coil("Fault_S2", False))
+            st.success("Station 2 Fault cleared.")
         except Exception as error:
             st.error(str(error))
 
     # ==============================================
-    # AI SPEED CONTROL
+    # AI SPEED CONTROL & EXP 4 SAFETY PROOF
     # ==============================================
 
     st.divider()
-
-    st.subheader("AI Conveyor Speed Control")
+    st.subheader("AI Conveyor Speed Control (PLC-Validated)")
 
     proposed_speed = st.number_input(
-        "AI Proposed Speed (mm/s)",
-        min_value=100,
-        max_value=600,
+        "AI Proposed Speed (mm/s) — Safe PLC range: 100–600 mm/s",
+        min_value=50,
+        max_value=1200,
         value=350,
-        step=10
+        step=10,
     )
 
-    if st.button("SEND AI SPEED COMMAND"):
+    sc1, sc2 = st.columns(2)
 
+    if sc1.button("SEND AI SPEED TO PLC", use_container_width=True):
         try:
-
-            def send_speed(plc):
-
-                plc.write_register(
-                    "AI_Proposed_Speed",
-                    int(proposed_speed)
+            res = plc_execute(lambda plc: plc.propose_ai_speed(int(proposed_speed)))
+            if res["rejected"]:
+                st.error(
+                    f"PLC REJECTED {res['proposed_speed_mm_s']} mm/s! "
+                    f"AI_Speed_Rejected=TRUE | Safe Active_Speed preserved at {res['active_speed_mm_s']} mm/s."
                 )
+            else:
+                st.success(
+                    f"PLC ACCEPTED speed! Active_Speed updated to {res['active_speed_mm_s']} mm/s."
+                )
+        except Exception as error:
+            st.error(str(error))
 
-                plc.write_coil("AI_Speed_Rejected", False)
-                plc.write_coil("AI_Apply_Cmd", True)
-
-            plc_execute(send_speed)
-
-            st.success(
-                f"AI speed command sent: {proposed_speed} mm/s. "
-                "It will be applied during the next simulation."
-            )
-
+    if sc2.button("TEST UNSAFE 900 mm/s (EXP 4 PROOF)", use_container_width=True, type="primary"):
+        try:
+            res = plc_execute(lambda plc: plc.propose_ai_speed(900))
+            if res["rejected"]:
+                st.error(
+                    f"SAFETY PROOF PASSED: PLC REJECTED unsafe 900 mm/s command! "
+                    f"Active_Speed safely preserved at {res['active_speed_mm_s']} mm/s."
+                )
+            else:
+                st.warning(
+                    f"UNEXPECTED: PLC accepted 900 mm/s (Active_Speed={res['active_speed_mm_s']}). Check PLC interlock!"
+                )
         except Exception as error:
             st.error(str(error))
 
@@ -504,99 +461,41 @@ elif page == "PLC Control":
     # ==============================================
 
     st.divider()
-
     st.subheader("PLC-Controlled Digital Twin")
 
     def execute_plc_simulation(plc):
+        state = plc.read_all_state()
 
-        # Check Emergency Stop
-        if plc.read_coil("E_Stop"):
+        if state["e_stop"]:
+            raise RuntimeError("BLOCKED by PLC: Emergency Stop is active.")
+        if state["fault_s2"]:
+            raise RuntimeError("BLOCKED by PLC: Station 2 Fault interlock is active.")
+        if not state["conveyor_run"]:
+            raise RuntimeError("BLOCKED by PLC: Conveyor_Run is FALSE. Click START SYSTEM first.")
 
-            plc.write_coil("Conveyor_Run", False)
-
-            raise RuntimeError(
-                "Emergency Stop active. Simulation blocked."
-            )
-
-        # Check System Start
-        if not plc.read_coil("System_Start"):
-
-            raise RuntimeError(
-                "System is OFF. Start system first."
-            )
-
-        # Apply pending AI speed command
-        if plc.read_coil("AI_Apply_Cmd"):
-
-            proposed = plc.read_register(
-                "AI_Proposed_Speed"
-            )
-
-            if not 100 <= proposed <= 600:
-
-                plc.write_coil("AI_Speed_Rejected", True)
-                plc.write_coil("AI_Apply_Cmd", False)
-
-                raise ValueError(
-                    "Unsafe AI speed rejected."
-                )
-
-            plc.write_register(
-                "Active_Speed",
-                proposed
-            )
-
-            plc.write_coil("AI_Speed_Rejected", False)
-            plc.write_coil("AI_Apply_Cmd", False)
-
-        # Read active speed
-        speed_mm_s = plc.read_register("Active_Speed")
-
-        if not 100 <= speed_mm_s <= 600:
-
-            raise ValueError(
-                "Active speed outside safety limits."
-            )
-
+        speed_mm_s = state["active_speed_mm_s"]
         speed_m_s = speed_mm_s / 1000.0
+        order = load_order()
 
-        # Read Station 2 fault signal
-        fault_active = plc.read_coil("Fault_S2")
-
-        fault_window = (
-            (2000.0, 2600.0)
-            if fault_active else None
+        result = run_simulation(
+            order=order,
+            conveyor_speed_m_s=speed_m_s,
+            noise=False,
+            fault_s2_window=None,
         )
 
-        # Generate production order
-        order = generate_order(
-            500,
-            seed=42
+        # Emit 5 real-time rising edges on coil 10 so PLC increments Production_Count authentically
+        for _ in range(5):
+            plc.pulse_part_exit()
+
+        new_count = plc.read_register("Production_Count")
+        log_event(
+            "HMI_TWIN_RUN",
+            f"Executed 500-part twin at PLC Active_Speed={speed_mm_s} mm/s (throughput={result['throughput_pph']} pph)",
+            active_speed_mm_s=speed_mm_s,
+            production_count=new_count,
         )
-
-        # Run simulation
-        try:
-
-            plc.write_coil("Conveyor_Run", True)
-
-            result = run_simulation(
-                order=order,
-                conveyor_speed_m_s=speed_m_s,
-                noise=False,
-                fault_s2_window=fault_window
-            )
-
-            # Send feedback to PLC
-            plc.write_register(
-                "Production_Count",
-                len(order)
-            )
-
-            return result, speed_mm_s, fault_active
-
-        finally:
-
-            plc.write_coil("Conveyor_Run", False)
+        return result, speed_mm_s, state["fault_s2"]
 
     if st.button(
         "RUN DIGITAL TWIN FROM PLC",
@@ -740,6 +639,40 @@ elif page == "PLC Control":
     )
 
 
+    # ==============================================
+    # SQLITE WAL HISTORIAN (LIVE TELEMETRY & EVENTS)
+    # ==============================================
+
+    st.divider()
+    st.subheader("SQLite WAL Historian — Live Telemetry & Safety Events")
+
+    hist = get_telemetry_history(limit=150)
+    if hist:
+        hist_df = pd.DataFrame(hist)
+        hc1, hc2 = st.columns(2)
+        with hc1:
+            fig_spd = px.line(
+                hist_df,
+                x="ts",
+                y=["active_speed_mm_s", "proposed_speed_mm_s"],
+                title="PLC Active vs. AI Proposed Speed (mm/s)",
+            )
+            st.plotly_chart(fig_spd, use_container_width=True)
+        with hc2:
+            fig_cnt = px.line(
+                hist_df,
+                x="ts",
+                y="production_count",
+                title="PLC Production Count Over Time",
+            )
+            st.plotly_chart(fig_cnt, use_container_width=True)
+    else:
+        st.info("No SQLite telemetry recorded yet. Start bridge/plc_bridge.py to stream 250 ms telemetry.")
+
+    events = get_recent_events(limit=25)
+    if events:
+        st.dataframe(pd.DataFrame(events), use_container_width=True)
+
 # ==================================================
 # OPTIMIZATION
 # ==================================================
@@ -747,6 +680,44 @@ elif page == "PLC Control":
 elif page == "Optimization":
 
     st.header("AI Optimization Performance")
+
+    st.subheader("Live AI Optimizer (Run & Push to PLC)")
+    oc1, oc2, oc3 = st.columns([2, 2, 2])
+    opt_method = oc1.selectbox("Solver", ["ga", "ortools"], format_func=lambda m: "DEAP Genetic Algorithm" if m == "ga" else "OR-Tools CP-SAT")
+    opt_fault = oc2.checkbox("Simulate 600s Station 2 Breakdown", value=False)
+    run_opt_btn = oc3.button("RUN LIVE OPTIMIZER", type="primary", use_container_width=True)
+
+    if run_opt_btn:
+        with st.spinner(f"Optimizing 500-part schedule via {opt_method.upper()}..."):
+            order = load_order()
+            fault_win = (2000.0, 2600.0) if opt_fault else None
+            opt_res = run_optimizer(order, method=opt_method, fault_s2_window=fault_win)
+            log_optimizer_run(opt_res)
+            st.session_state["last_opt_result"] = opt_res
+
+    if "last_opt_result" in st.session_state:
+        r = st.session_state["last_opt_result"]
+        fifo_m, opt_m = r["fifo"], r["optimized"]
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Cost J (Lower = Better)", f"{r['cost_j']:.4f}", delta=f"{r['cost_j'] - 1.0:.4f}", delta_color="inverse")
+        m2.metric("Throughput (pph)", f"{opt_m['throughput_pph']}", delta=f"{opt_m['throughput_pph'] - fifo_m['throughput_pph']:+.2f}")
+        m3.metric("Energy / Part (Wh)", f"{opt_m['energy_per_part_wh']}", delta=f"{opt_m['energy_per_part_wh'] - fifo_m['energy_per_part_wh']:+.2f}", delta_color="inverse")
+        m4.metric("Recommended PLC Speed", f"{r['best_speed_mm_s']} mm/s")
+
+        if st.button(f"APPLY {r['best_speed_mm_s']} mm/s TO LIVE PLC", use_container_width=True):
+            plc = PLCBridge()
+            try:
+                plc_res = plc.propose_ai_speed(r["best_speed_mm_s"])
+                if plc_res["accepted"]:
+                    st.success(f"PLC accepted optimized speed: Active_Speed = {plc_res['active_speed_mm_s']} mm/s")
+                else:
+                    st.error(f"PLC rejected {r['best_speed_mm_s']} mm/s (Active_Speed={plc_res['active_speed_mm_s']})")
+            except Exception as err:
+                st.error(f"PLC offline or unreachable: {err}")
+            finally:
+                plc.close()
+
+    st.divider()
 
     if exp3.empty:
 
