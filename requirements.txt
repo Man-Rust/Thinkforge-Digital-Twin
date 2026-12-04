@@ -1,0 +1,10 @@
+simpy>=4.1.1
+numpy>=1.26.0
+pandas>=2.2.0
+scipy>=1.13.0
+matplotlib>=3.8.0
+deap>=1.4.1
+ortools>=9.10.0
+pyModbusTCP>=0.3.0
+streamlit>=1.38.0
+plotly>=5.22.0
