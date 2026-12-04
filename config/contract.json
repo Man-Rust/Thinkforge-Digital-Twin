@@ -1,0 +1,25 @@
+{
+  "modbus": {
+    "host": "127.0.0.1",
+    "port": 1502,
+    "coils": {
+      "System_Start": 0,
+      "Conveyor_Run": 1,
+      "AI_Apply_Cmd": 2,
+      "AI_Speed_Rejected": 3,
+      "E_Stop": 8,
+      "Fault_S2": 9,
+      "Part_Exit_Pulse": 10
+    },
+    "holding_registers": {
+      "AI_Proposed_Speed": 1024,
+      "Active_Speed": 1025,
+      "Production_Count": 1026
+    }
+  },
+  "safety_limits_mm_s": {
+    "min_speed": 100,
+    "max_speed": 600,
+    "default_speed": 350
+  }
+}
