@@ -94,7 +94,7 @@ Enabled in `PRAGMA journal_mode=WAL` so the Modbus bridge, Streamlit HMI, and Kr
 
 ### Tables
 * **`telemetry`** *(polled every 250 ms by `bridge/plc_bridge.py`)*:
-  `id`, `ts` (UTC ISO-8601), `system_start`, `conveyor_run`, `active_speed_mm_s`, `proposed_speed_mm_s`, `production_count`, `e_stop`, `fault_s2`, `ai_speed_rejected`
+  `id`, `ts` (UTC ISO-8601), `plc_connected`, `system_start`, `conveyor_run`, `active_speed_mm_s`, `proposed_speed_mm_s`, `production_count`, `e_stop`, `fault_s2`, `ai_speed_rejected`
 * **`events`** *(logged on every state transition)*:
   `id`, `ts`, `event_type`, `severity`, `details`, `active_speed_mm_s`, `production_count`
 * **`optimizer_runs`** *(logged when HMI runs DEAP GA or OR-Tools)*:

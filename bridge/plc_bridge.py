@@ -58,6 +58,7 @@ class PLCBridge:
 
     def read_all_state(self) -> dict:
         return {
+            "plc_connected": True,
             "system_start": self.read_coil("System_Start"),
             "conveyor_run": self.read_coil("Conveyor_Run"),
             "ai_apply_cmd": self.read_coil("AI_Apply_Cmd"),
@@ -167,6 +168,17 @@ def run_poller(interval_s: float = 0.25) -> None:
                 prev_state = state
             except Exception as exc:
                 print(f"[PLCBridge] Read warning (retrying): {exc}")
+                log_telemetry({
+                    "plc_connected": False,
+                    "system_start": False,
+                    "conveyor_run": False,
+                    "active_speed_mm_s": prev_state["active_speed_mm_s"] if prev_state else limits["default_speed"],
+                    "proposed_speed_mm_s": prev_state["proposed_speed_mm_s"] if prev_state else limits["default_speed"],
+                    "production_count": prev_state["production_count"] if prev_state else 0,
+                    "e_stop": False,
+                    "fault_s2": False,
+                    "ai_speed_rejected": False,
+                })
                 log_event("BRIDGE_COMM_ERROR", str(exc), severity="ERROR")
                 time.sleep(1.0)
             time.sleep(interval_s)

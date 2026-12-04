@@ -24,6 +24,7 @@ def init_db(db_path: Path = DEFAULT_DB_PATH) -> None:
             CREATE TABLE IF NOT EXISTS telemetry (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ts TEXT NOT NULL,
+                plc_connected INTEGER NOT NULL DEFAULT 1,
                 system_start INTEGER NOT NULL,
                 conveyor_run INTEGER NOT NULL,
                 active_speed_mm_s INTEGER NOT NULL,
@@ -59,6 +60,9 @@ def init_db(db_path: Path = DEFAULT_DB_PATH) -> None:
             );
             """
         )
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(telemetry)").fetchall()}
+        if "plc_connected" not in cols:
+            conn.execute("ALTER TABLE telemetry ADD COLUMN plc_connected INTEGER NOT NULL DEFAULT 1;")
 
 
 def _utc_now() -> str:
@@ -70,13 +74,14 @@ def log_telemetry(state: dict[str, Any], db_path: Path = DEFAULT_DB_PATH) -> Non
         conn.execute(
             """
             INSERT INTO telemetry (
-                ts, system_start, conveyor_run, active_speed_mm_s,
+                ts, plc_connected, system_start, conveyor_run, active_speed_mm_s,
                 proposed_speed_mm_s, production_count, e_stop,
                 fault_s2, ai_speed_rejected
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 _utc_now(),
+                int(bool(state.get("plc_connected", True))),
                 int(bool(state.get("system_start", False))),
                 int(bool(state.get("conveyor_run", False))),
                 int(state.get("active_speed_mm_s", 350)),
