@@ -1,0 +1,9 @@
+scenario,strategy,cost_j,makespan_s,throughput_pph,avg_wait_s,utilization_pct,max_queue,downtime_s,changeovers,energy_kwh,energy_per_part_wh,conveyor_speed_m_s,release_interval_s
+Normal Operation,FIFO (Baseline),1.0,8513.14,211.44,1050.67,55.33,315,0.0,334,12.628,25.26,0.35,4.286
+Normal Operation,SPT (Heuristic),0.8417,7183.14,250.59,710.53,59.41,243,0.0,2,10.9666,21.93,0.35,4.286
+Normal Operation,DEAP Genetic Algorithm,0.7245,7252.0,248.21,24.3,58.96,15,0.0,8,9.9992,20.0,0.1,14.33
+Normal Operation,OR-Tools CP-SAT,0.7289,7227.0,249.07,69.05,59.05,44,0.0,2,9.9722,19.94,0.1,14.0
+Station 2 Breakdown (600s),FIFO (Baseline),1.0,9104.71,197.7,1201.32,51.74,349,591.57,334,12.7924,25.58,0.35,4.286
+Station 2 Breakdown (600s),SPT (Heuristic),0.8513,7779.71,231.37,839.78,54.86,285,596.57,2,11.1323,22.26,0.35,4.286
+Station 2 Breakdown (600s),DEAP Genetic Algorithm,0.7361,7820.8,230.16,100.61,54.57,42,586.0,2,10.1396,20.28,0.101,14.06
+Station 2 Breakdown (600s),OR-Tools CP-SAT,0.751,7819.0,230.21,210.81,54.58,86,594.0,2,10.1365,20.27,0.1,14.0
