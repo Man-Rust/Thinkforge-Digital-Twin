@@ -1,0 +1,185 @@
+#VRML_SIM R2025a utf8
+
+WorldInfo {
+  basicTimeStep 32
+  contactProperties [ ]
+}
+Viewpoint {
+  orientation 1 0 0 -0.82
+  position 0 7.8 14.5
+  description "ThinkForge three-station factory"
+}
+Background {
+  skyColor [ 0.12 0.16 0.22 ]
+}
+DirectionalLight {
+  direction -0.4 -1 -0.3
+  intensity 1.2
+  castShadows TRUE
+}
+
+# Factory floor
+Solid {
+  translation 0 -0.12 0
+  name "Factory Floor"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.22 0.25 0.29
+        roughness 0.9
+      }
+      geometry Box { size 10.5 0.2 5.5 }
+    }
+  ]
+  boundingObject Box { size 10.5 0.2 5.5 }
+}
+
+# Main conveyor belt, running along the X axis.
+Solid {
+  translation 0 0.15 0
+  name "Main Conveyor"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.09 0.11
+        roughness 0.8
+        metalness 0.25
+      }
+      geometry Box { size 7.2 0.22 1.15 }
+    }
+    Transform {
+      translation 0 0.13 0
+      children [
+        Shape {
+          appearance PBRAppearance { baseColor 0.35 0.37 0.4 }
+          geometry Box { size 7.15 0.025 0.82 }
+        }
+      ]
+    }
+  ]
+  boundingObject Box { size 7.2 0.22 1.15 }
+}
+
+# Station 1 - preparation cell
+Solid {
+  translation -2.0 0.85 -1.35
+  name "S1 Preparation"
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.12 0.38 0.78 roughness 0.65 }
+      geometry Box { size 1.55 1.7 1.05 }
+    }
+    Transform {
+      translation 0 0.95 0
+      children [ Shape { appearance PBRAppearance { baseColor 0.7 0.75 0.8 } geometry Box { size 1.8 0.12 1.25 } } ]
+    }
+  ]
+  boundingObject Box { size 1.55 1.7 1.05 }
+}
+
+# Station 2 - manufacturing bottleneck cell
+Solid {
+  translation 0 1.05 -1.35
+  name "S2 Manufacturing Bottleneck"
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.82 0.43 0.08 roughness 0.65 }
+      geometry Box { size 1.65 2.1 1.15 }
+    }
+    Transform {
+      translation 0 1.15 0
+      children [ Shape { appearance PBRAppearance { baseColor 0.25 0.27 0.3 } geometry Box { size 1.85 0.14 1.35 } } ]
+    }
+    Transform {
+      translation 0 0.1 0.61
+      children [ Shape { appearance PBRAppearance { baseColor 0.95 0.72 0.12 } geometry Box { size 0.55 0.35 0.08 } } ]
+    }
+  ]
+  boundingObject Box { size 1.65 2.1 1.15 }
+}
+
+# Station 3 - inspection and sorting cell
+Solid {
+  translation 2.0 0.85 -1.35
+  name "S3 Inspection Sort"
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.13 0.52 0.32 roughness 0.65 }
+      geometry Box { size 1.55 1.7 1.05 }
+    }
+    Transform {
+      translation 0 0.95 0
+      children [ Shape { appearance PBRAppearance { baseColor 0.7 0.75 0.8 } geometry Box { size 1.8 0.12 1.25 } } ]
+    }
+  ]
+  boundingObject Box { size 1.55 1.7 1.05 }
+}
+
+# Station status indicators (their colors are changed by the Supervisor).
+DEF S1_LED Solid {
+  translation -2.0 2.0 -0.62
+  name "S1 Status"
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.75 0.25 emissiveColor 0.1 0.35 0.1 } geometry Sphere { radius 0.16 } } ]
+}
+DEF S2_LED Solid {
+  translation 0 2.25 -0.62
+  name "S2 Status"
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.75 0.25 emissiveColor 0.1 0.35 0.1 } geometry Sphere { radius 0.16 } } ]
+}
+DEF S3_LED Solid {
+  translation 2.0 2.0 -0.62
+  name "S3 Status"
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.75 0.25 emissiveColor 0.1 0.35 0.1 } geometry Sphere { radius 0.16 } } ]
+}
+DEF ESTOP_LED Solid {
+  translation -4.35 1.2 1.0
+  name "Emergency Stop Indicator"
+  children [ Shape { appearance PBRAppearance { baseColor 0.25 0.25 0.25 emissiveColor 0.05 0.05 0.05 } geometry Sphere { radius 0.19 } } ]
+}
+DEF REJECT_LED Solid {
+  translation 4.35 1.2 1.0
+  name "AI Rejection Indicator"
+  children [ Shape { appearance PBRAppearance { baseColor 0.25 0.25 0.25 emissiveColor 0.05 0.05 0.05 } geometry Sphere { radius 0.19 } } ]
+}
+
+# Three product types: their motion is driven by PLC run state and validated speed.
+DEF PART_A Solid {
+  translation -3.15 0.48 0
+  name "Product A"
+  children [ Shape { appearance PBRAppearance { baseColor 0.12 0.42 0.95 roughness 0.5 } geometry Box { size 0.38 0.38 0.38 } } ]
+}
+DEF PART_B Solid {
+  translation -1.05 0.48 0
+  name "Product B"
+  children [ Shape { appearance PBRAppearance { baseColor 0.12 0.8 0.36 roughness 0.5 } geometry Box { size 0.38 0.38 0.38 } } ]
+}
+DEF PART_C Solid {
+  translation 1.05 0.48 0
+  name "Product C"
+  children [ Shape { appearance PBRAppearance { baseColor 0.98 0.72 0.12 roughness 0.5 } geometry Box { size 0.38 0.38 0.38 } } ]
+}
+
+# Simple animated sorting diverter at the S3 exit. It swings when PLC count rises.
+DEF SORT_DIVERTER Solid {
+  translation 3.25 0.75 0.7
+  name "S3 Sorting Diverter"
+  rotation 0 1 0 0
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.82 0.84 0.87 metalness 0.55 roughness 0.35 }
+      geometry Cylinder { radius 0.12 height 0.32 }
+    }
+    Transform {
+      translation 0 0.28 0.48
+      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.25 0.12 metalness 0.3 } geometry Box { size 0.16 0.16 1.0 } } ]
+    }
+  ]
+}
+
+# A headless Supervisor performs read-only SQLite monitoring and visual updates.
+Robot {
+  name "ThinkForge Supervisor"
+  supervisor TRUE
+  controller "webots_controller"
+  children [ ]
+}

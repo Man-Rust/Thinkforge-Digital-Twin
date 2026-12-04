@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -13,16 +14,17 @@ with CONTRACT_PATH.open("r", encoding="utf-8") as file:
     contract = json.load(file)
 
 modbus = contract["modbus"]
+modbus["port"] = int(os.environ.get("THINKFORGE_MODBUS_PORT", modbus["port"]))
 coils = modbus["coils"]
 registers = modbus["holding_registers"]
 limits = contract["safety_limits_mm_s"]
 
 
 class PLCBridge:
-    def __init__(self):
+    def __init__(self, host: str | None = None, port: int | None = None):
         self.client = ModbusClient(
-            host=modbus["host"],
-            port=modbus["port"],
+            host=host or modbus["host"],
+            port=modbus["port"] if port is None else port,
             auto_open=True,
             auto_close=True,
             timeout=3,

@@ -1,0 +1,18 @@
+services:
+  openplc-runtime:
+    image: ghcr.io/autonomy-logic/openplc-runtime:latest
+    container_name: thinkforge-openplc-runtime
+    restart: unless-stopped
+    ports:
+      # REST/API channel used by the OpenPLC Editor desktop app.
+      - "127.0.0.1:8443:8443"
+      # Frozen ThinkForge host endpoint 1502 -> runtime Modbus TCP 502.
+      - "127.0.0.1:1502:502"
+    cap_add:
+      - SYS_NICE
+      - SYS_RESOURCE
+    volumes:
+      - openplc-runtime-data:/var/run/runtime
+
+volumes:
+  openplc-runtime-data:

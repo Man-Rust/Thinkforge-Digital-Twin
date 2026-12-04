@@ -30,7 +30,7 @@ def run_health_check() -> int:
     # 1. Contract check
     cfg = load_contract()
     host = cfg["modbus"]["host"]
-    port = cfg["modbus"]["port"]
+    port = int(os.environ.get("THINKFORGE_MODBUS_PORT", cfg["modbus"]["port"]))
     min_s = cfg["safety_limits_mm_s"]["min_speed"]
     max_s = cfg["safety_limits_mm_s"]["max_speed"]
     print(f"[PASS] Loaded config/contract.json (Modbus {host}:{port}, Safe Speed {min_s}-{max_s} mm/s)")
@@ -75,7 +75,7 @@ def run_health_check() -> int:
 def launch_stack(use_mock: bool) -> int:
     cfg = load_contract()
     host = cfg["modbus"]["host"]
-    port = cfg["modbus"]["port"]
+    port = int(os.environ.get("THINKFORGE_MODBUS_PORT", cfg["modbus"]["port"]))
 
     required = [
         ROOT_DIR / "bridge" / "plc_bridge.py",
@@ -103,7 +103,7 @@ def launch_stack(use_mock: bool) -> int:
 
     try:
         if use_mock:
-            print("[1/3] Starting local Mock PLC on port 1502...")
+            print(f"[1/3] Starting local Mock PLC on port {port}...")
             procs.append(subprocess.Popen([sys.executable, "bridge/mock_plc.py"], cwd=ROOT_DIR, env=env))
             time.sleep(1.0)
 

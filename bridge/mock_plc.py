@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from pathlib import Path
 
@@ -19,10 +20,11 @@ MIN_SPEED = int(limits["min_speed"])
 MAX_SPEED = int(limits["max_speed"])
 DEFAULT_SPEED = int(limits["default_speed"])
 SCAN_CYCLE_S = 0.05
+SERVER_PORT = int(os.environ.get("THINKFORGE_MODBUS_PORT", modbus["port"]))
 
 server = ModbusServer(
     host=modbus["host"],
-    port=modbus["port"],
+    port=SERVER_PORT,
     no_block=True,
 )
 
@@ -57,6 +59,7 @@ def run_scan_loop() -> None:
     prev_part_pulse = False
     active_speed = DEFAULT_SPEED
     prod_count = 0
+    safety_latched = False
 
     while True:
         system_start = get_coil("System_Start")
@@ -65,14 +68,19 @@ def run_scan_loop() -> None:
         ai_apply = get_coil("AI_Apply_Cmd")
         part_pulse = get_coil("Part_Exit_Pulse")
 
-        # 1. Deterministic safety interlock (PLC owns Conveyor_Run)
-        safe_to_run = system_start and (not e_stop) and (not fault_s2)
+        # 1. Match OpenPLC's latched safety reset: clear faults, take Start low,
+        # then deliberately start again. The PLC owns Conveyor_Run.
+        if e_stop or fault_s2:
+            safety_latched = True
+        if safety_latched and not e_stop and not fault_s2 and not system_start:
+            safety_latched = False
+        safe_to_run = system_start and (not e_stop) and (not fault_s2) and (not safety_latched)
         set_coil("Conveyor_Run", safe_to_run)
 
         # 2. Strict AI speed validation (reject out-of-range; never saturate 900 -> 600)
         if ai_apply:
             proposed = get_register("AI_Proposed_Speed")
-            if e_stop or fault_s2:
+            if e_stop or fault_s2 or safety_latched:
                 set_coil("AI_Speed_Rejected", True)
                 print(f"[MockPLC] REJECTED speed {proposed} mm/s (Safety interlock active)")
             elif MIN_SPEED <= proposed <= MAX_SPEED:
@@ -103,7 +111,7 @@ def run_scan_loop() -> None:
 
 if __name__ == "__main__":
     initialize_plc()
-    print(f"Starting deterministic Mock PLC at {modbus['host']}:{modbus['port']} (50 ms scan)")
+    print(f"Starting deterministic Mock PLC at {modbus['host']}:{SERVER_PORT} (50 ms scan)")
     print(f"Safety limits: {MIN_SPEED}-{MAX_SPEED} mm/s | Default: {DEFAULT_SPEED} mm/s")
     print("Press Ctrl+C to stop.")
 

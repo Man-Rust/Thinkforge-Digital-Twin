@@ -167,7 +167,7 @@ if page == "Overview":
             title="Throughput Comparison"
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 # ==================================================
@@ -346,7 +346,7 @@ elif page == "PLC Control":
 
     c1, c2, c3 = st.columns(3)
 
-    if c1.button("START SYSTEM", use_container_width=True):
+    if c1.button("START SYSTEM", width="stretch"):
         try:
             def start_system(plc):
                 if plc.read_coil("E_Stop"):
@@ -360,7 +360,7 @@ elif page == "PLC Control":
         except Exception as error:
             st.error(str(error))
 
-    if c2.button("STOP SYSTEM", use_container_width=True):
+    if c2.button("STOP SYSTEM", width="stretch"):
         try:
             # Only clear System_Start; PLC owns Conveyor_Run
             plc_execute(lambda plc: plc.write_coil("System_Start", False))
@@ -368,7 +368,7 @@ elif page == "PLC Control":
         except Exception as error:
             st.error(str(error))
 
-    if c3.button("EMERGENCY STOP", use_container_width=True, type="primary"):
+    if c3.button("EMERGENCY STOP", width="stretch", type="primary"):
         try:
             def emergency_stop(plc):
                 plc.write_coil("E_Stop", True)
@@ -388,24 +388,27 @@ elif page == "PLC Control":
 
     c1, c2, c3 = st.columns(3)
 
-    if c1.button("RESET E-STOP", use_container_width=True):
+    if c1.button("RESET E-STOP", width="stretch"):
         try:
             plc_execute(lambda plc: plc.write_coil("E_Stop", False))
             st.success("E-Stop cleared. Click START SYSTEM to resume.")
         except Exception as error:
             st.error(str(error))
 
-    if c2.button("INJECT STATION 2 FAULT", use_container_width=True):
+    if c2.button("INJECT STATION 2 FAULT", width="stretch"):
         try:
             plc_execute(lambda plc: plc.write_coil("Fault_S2", True))
             st.warning("Station 2 Fault injected. PLC interlock engaged.")
         except Exception as error:
             st.error(str(error))
 
-    if c3.button("CLEAR STATION 2 FAULT", use_container_width=True):
+    if c3.button("CLEAR STATION 2 FAULT", width="stretch"):
         try:
             plc_execute(lambda plc: plc.write_coil("Fault_S2", False))
-            st.success("Station 2 Fault cleared.")
+            st.success(
+                "Station 2 Fault cleared. Click STOP SYSTEM, then START SYSTEM, "
+                "to reset the PLC safety latch and resume."
+            )
         except Exception as error:
             st.error(str(error))
 
@@ -426,7 +429,7 @@ elif page == "PLC Control":
 
     sc1, sc2 = st.columns(2)
 
-    if sc1.button("SEND AI SPEED TO PLC", use_container_width=True):
+    if sc1.button("SEND AI SPEED TO PLC", width="stretch"):
         try:
             res = plc_execute(lambda plc: plc.propose_ai_speed(int(proposed_speed)))
             if res["rejected"]:
@@ -441,7 +444,7 @@ elif page == "PLC Control":
         except Exception as error:
             st.error(str(error))
 
-    if sc2.button("TEST UNSAFE 900 mm/s (EXP 4 PROOF)", use_container_width=True, type="primary"):
+    if sc2.button("TEST UNSAFE 900 mm/s (EXP 4 PROOF)", width="stretch", type="primary"):
         try:
             res = plc_execute(lambda plc: plc.propose_ai_speed(900))
             if res["rejected"]:
@@ -500,7 +503,7 @@ elif page == "PLC Control":
     if st.button(
         "RUN DIGITAL TWIN FROM PLC",
         type="primary",
-        use_container_width=True
+        width="stretch"
     ):
 
         try:
@@ -657,7 +660,7 @@ elif page == "PLC Control":
                 y=["active_speed_mm_s", "proposed_speed_mm_s"],
                 title="PLC Active vs. AI Proposed Speed (mm/s)",
             )
-            st.plotly_chart(fig_spd, use_container_width=True)
+            st.plotly_chart(fig_spd, width="stretch")
         with hc2:
             fig_cnt = px.line(
                 hist_df,
@@ -665,13 +668,13 @@ elif page == "PLC Control":
                 y="production_count",
                 title="PLC Production Count Over Time",
             )
-            st.plotly_chart(fig_cnt, use_container_width=True)
+            st.plotly_chart(fig_cnt, width="stretch")
     else:
         st.info("No SQLite telemetry recorded yet. Start bridge/plc_bridge.py to stream 250 ms telemetry.")
 
     events = get_recent_events(limit=25)
     if events:
-        st.dataframe(pd.DataFrame(events), use_container_width=True)
+        st.dataframe(pd.DataFrame(events), width="stretch")
 
 # ==================================================
 # OPTIMIZATION
@@ -685,7 +688,7 @@ elif page == "Optimization":
     oc1, oc2, oc3 = st.columns([2, 2, 2])
     opt_method = oc1.selectbox("Solver", ["ga", "ortools"], format_func=lambda m: "DEAP Genetic Algorithm" if m == "ga" else "OR-Tools CP-SAT")
     opt_fault = oc2.checkbox("Simulate 600s Station 2 Breakdown", value=False)
-    run_opt_btn = oc3.button("RUN LIVE OPTIMIZER", type="primary", use_container_width=True)
+    run_opt_btn = oc3.button("RUN LIVE OPTIMIZER", type="primary", width="stretch")
 
     if run_opt_btn:
         with st.spinner(f"Optimizing 500-part schedule via {opt_method.upper()}..."):
@@ -704,7 +707,7 @@ elif page == "Optimization":
         m3.metric("Energy / Part (Wh)", f"{opt_m['energy_per_part_wh']}", delta=f"{opt_m['energy_per_part_wh'] - fifo_m['energy_per_part_wh']:+.2f}", delta_color="inverse")
         m4.metric("Recommended PLC Speed", f"{r['best_speed_mm_s']} mm/s")
 
-        if st.button(f"APPLY {r['best_speed_mm_s']} mm/s TO LIVE PLC", use_container_width=True):
+        if st.button(f"APPLY {r['best_speed_mm_s']} mm/s TO LIVE PLC", width="stretch"):
             plc = PLCBridge()
             try:
                 plc_res = plc.propose_ai_speed(r["best_speed_mm_s"])
@@ -729,7 +732,7 @@ elif page == "Optimization":
 
         st.dataframe(
             exp3,
-            use_container_width=True
+            width="stretch"
         )
 
         metric_options = [
@@ -762,7 +765,7 @@ elif page == "Optimization":
 
             st.plotly_chart(
                 fig,
-                use_container_width=True
+                width="stretch"
             )
 
         st.subheader("Demand Surge Analysis")
@@ -771,7 +774,7 @@ elif page == "Optimization":
 
             st.dataframe(
                 exp4,
-                use_container_width=True
+                width="stretch"
             )
 
             required_columns = [
@@ -802,7 +805,7 @@ elif page == "Optimization":
 
                 st.plotly_chart(
                     fig,
-                    use_container_width=True
+                    width="stretch"
                 )
 
 
@@ -822,7 +825,7 @@ elif page == "Experiments":
 
         st.dataframe(
             exp1,
-            use_container_width=True
+            width="stretch"
         )
 
     st.subheader(
@@ -833,7 +836,7 @@ elif page == "Experiments":
 
         st.dataframe(
             exp3,
-            use_container_width=True
+            width="stretch"
         )
 
     st.subheader(
@@ -844,7 +847,7 @@ elif page == "Experiments":
 
         st.dataframe(
             exp4,
-            use_container_width=True
+            width="stretch"
         )
 
     st.subheader("Generated Experimental Plots")
@@ -865,7 +868,7 @@ elif page == "Experiments":
 
             st.image(
                 str(path),
-                use_container_width=True
+                width="stretch"
             )
 
 
@@ -908,7 +911,7 @@ elif page == "Twin Validation":
 
         st.dataframe(
             exp2,
-            use_container_width=True
+            width="stretch"
         )
 
         st.subheader(
@@ -938,7 +941,7 @@ elif page == "Twin Validation":
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            width="stretch"
         )
 
 

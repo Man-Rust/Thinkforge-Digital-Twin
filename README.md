@@ -21,7 +21,7 @@ Instead of relying on static factory rules or a standalone ML script, **ThinkFor
 - **-97.69% Average Queue Waiting Time** (`1050.67 s → 24.30 s`) and **-95.24% Peak Queue Buildup** (`315 → 15` parts) by jointly optimizing product batching, PLC conveyor speed, and release pacing.
 - **Fault-Resilient Recovery:** Under a 600-second Station 2 breakdown, DEAP GA improves throughput by **+16.42%** while slashing queue wait time by **91.63%** vs. FIFO (and **52.3%** vs. OR-Tools CP-SAT).
 - **Validated Digital Twin Fidelity:** **< 0.1% Mean Absolute Percentage Error** across throughput (`0.07%`), energy (`0.06%`), and makespan (`0.07%`) against a stochastic ($\pm 5\%$ jitter) virtual cell over 5 seeds.
-- **Deterministic Safety Isolation:** AI operates strictly at the supervisory layer—OpenPLC hardware-style interlocks enforce hard E-Stop/fault shutdowns and clamp conveyor speeds to `100–600 mm/s`, automatically rejecting unsafe setpoints.
+- **Deterministic Safety Isolation:** AI operates strictly at the supervisory layer. OpenPLC interlocks stop the conveyor on E-Stop or Station 2 faults. Speed commands outside `100–600 mm/s` are rejected, and the previous safe speed is retained; unsafe values are never clamped into range.
 
 ---
 
@@ -35,7 +35,7 @@ flowchart LR
     end
 
     subgraph Control["Deterministic Control Layer"]
-        PLC["OpenPLC v4 Runtime (IEC 61131-3 ST)<br/>E-Stop | Fault Interlock | Speed Clamp (100-600 mm/s)"]
+        PLC["OpenPLC v4 Runtime (IEC 61131-3 ST)<br/>E-Stop | Fault Interlock | Speed Validation and Rejection (100-600 mm/s)"]
     end
 
     subgraph Integration["Industrial Bridge & Historian"]
@@ -60,3 +60,23 @@ flowchart LR
     OPT -->|"AI_Proposed_Speed + Apply Cmd"| BR
     HMI <-->|"Start/Stop, E-Stop, S2 Fault, Trigger GA"| BR
     DB -->|"KPIs & Plots"| HMI
+```
+
+## Run the local demo
+
+Install dependencies, then start the complete stack with the Mock PLC:
+
+```powershell
+python -m pip install -r requirements.txt
+python run_demo.py --mode mock
+```
+
+The default ports are Modbus `1502` and Streamlit `8501`. To use alternate
+ports, set `THINKFORGE_MODBUS_PORT` and `STREAMLIT_SERVER_PORT` before launching;
+the same Modbus override is used by the mock PLC, bridge, and dashboard.
+
+```powershell
+$env:THINKFORGE_MODBUS_PORT = "15502"
+$env:STREAMLIT_SERVER_PORT = "18501"
+python run_demo.py --mode mock
+```
