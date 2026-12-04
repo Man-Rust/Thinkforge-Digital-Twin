@@ -1,3 +1,5 @@
+import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -43,13 +45,21 @@ class TestPLCAndHistorianIntegration(unittest.TestCase):
             self.assertEqual(events[0]["event_type"], "AI_SPEED_REJECTED")
 
     def test_mock_plc_safety_and_rising_edge_counting(self):
+        # The documented demo port may already be serving a user's PLC. Run
+        # this isolated test mock on a temporary local port instead.
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        env = os.environ.copy()
+        env["THINKFORGE_MODBUS_PORT"] = str(port)
         proc = subprocess.Popen(
             [sys.executable, "bridge/mock_plc.py"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            env=env,
         )
         time.sleep(0.8)
-        plc = PLCBridge()
+        plc = PLCBridge(port=port)
         try:
             plc.write_coil("System_Start", True)
             time.sleep(0.15)
@@ -72,6 +82,14 @@ class TestPLCAndHistorianIntegration(unittest.TestCase):
             self.assertFalse(plc.read_coil("Conveyor_Run"))
 
             plc.write_coil("Fault_S2", False)
+            time.sleep(0.15)
+            self.assertFalse(plc.read_coil("Conveyor_Run"))
+
+            # Match OpenPLC recovery: clear the fault, reset Start low, then
+            # deliberately start again.
+            plc.write_coil("System_Start", False)
+            time.sleep(0.15)
+            plc.write_coil("System_Start", True)
             time.sleep(0.15)
             self.assertTrue(plc.read_coil("Conveyor_Run"))
 

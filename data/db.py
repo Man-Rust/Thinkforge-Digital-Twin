@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
@@ -18,7 +19,10 @@ def _connect(db_path: Path = DEFAULT_DB_PATH) -> sqlite3.Connection:
 
 
 def init_db(db_path: Path = DEFAULT_DB_PATH) -> None:
-    with _connect(db_path) as conn:
+    # sqlite3.Connection's context manager commits/rolls back but does not
+    # close the handle. Explicit closing matters on Windows, where open WAL
+    # database handles prevent temporary database files from being removed.
+    with closing(_connect(db_path)) as conn, conn:
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS telemetry (
@@ -70,7 +74,7 @@ def _utc_now() -> str:
 
 
 def log_telemetry(state: dict[str, Any], db_path: Path = DEFAULT_DB_PATH) -> None:
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         conn.execute(
             """
             INSERT INTO telemetry (
@@ -102,7 +106,7 @@ def log_event(
     production_count: int | None = None,
     db_path: Path = DEFAULT_DB_PATH,
 ) -> None:
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         conn.execute(
             """
             INSERT INTO events (
@@ -115,7 +119,7 @@ def log_event(
 
 def log_optimizer_run(result: dict[str, Any], db_path: Path = DEFAULT_DB_PATH) -> None:
     metrics = result.get("optimized") or result.get("metrics") or {}
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         conn.execute(
             """
             INSERT INTO optimizer_runs (
@@ -141,7 +145,7 @@ def log_optimizer_run(result: dict[str, Any], db_path: Path = DEFAULT_DB_PATH) -
 def get_latest_telemetry(db_path: Path = DEFAULT_DB_PATH) -> dict[str, Any] | None:
     if not db_path.exists():
         return None
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         row = conn.execute("SELECT * FROM telemetry ORDER BY id DESC LIMIT 1").fetchone()
         return dict(row) if row else None
 
@@ -149,7 +153,7 @@ def get_latest_telemetry(db_path: Path = DEFAULT_DB_PATH) -> dict[str, Any] | No
 def get_telemetry_history(limit: int = 200, db_path: Path = DEFAULT_DB_PATH) -> list[dict[str, Any]]:
     if not db_path.exists():
         return []
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         rows = conn.execute(
             "SELECT * FROM telemetry ORDER BY id DESC LIMIT ?", (int(limit),)
         ).fetchall()
@@ -159,7 +163,7 @@ def get_telemetry_history(limit: int = 200, db_path: Path = DEFAULT_DB_PATH) -> 
 def get_recent_events(limit: int = 50, db_path: Path = DEFAULT_DB_PATH) -> list[dict[str, Any]]:
     if not db_path.exists():
         return []
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         rows = conn.execute(
             "SELECT * FROM events ORDER BY id DESC LIMIT ?", (int(limit),)
         ).fetchall()
@@ -169,7 +173,7 @@ def get_recent_events(limit: int = 50, db_path: Path = DEFAULT_DB_PATH) -> list[
 def get_optimizer_runs(limit: int = 20, db_path: Path = DEFAULT_DB_PATH) -> list[dict[str, Any]]:
     if not db_path.exists():
         return []
-    with _connect(db_path) as conn:
+    with closing(_connect(db_path)) as conn, conn:
         rows = conn.execute(
             "SELECT * FROM optimizer_runs ORDER BY id DESC LIMIT ?", (int(limit),)
         ).fetchall()

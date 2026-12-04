@@ -83,7 +83,7 @@ res = run_optimizer(
 
 ## 5. Fault Recovery Procedure (Shared Across PLC, Bridge & HMI)
 1. When `E_Stop` (`coil 8`) or `Fault_S2` (`coil 9`) goes `TRUE`, OpenPLC immediately forces `Conveyor_Run` (`coil 1`) to `FALSE`.
-2. Recovery requires: (a) clearing the active fault coil back to `FALSE`, and (b) confirming `System_Start` (`coil 0`) is `TRUE` via the HMI control procedure.
+2. Recovery requires clearing the active fault coil, setting `System_Start` (`coil 0`) to `FALSE` for at least one PLC scan to reset the safety latch, then deliberately setting `System_Start` to `TRUE` through the HMI.
 3. AI commands cannot clear faults or restart a halted conveyor.
 
 ---
@@ -100,7 +100,7 @@ Enabled in `PRAGMA journal_mode=WAL` so the Modbus bridge, Streamlit HMI, and Kr
 * **`optimizer_runs`** *(logged when HMI runs DEAP GA or OR-Tools)*:
   `id`, `ts`, `strategy`, `cost_j`, `proposed_speed_mm_s`, `throughput_pph`, `energy_per_part_wh`, `avg_wait_s`, `max_queue`, `makespan_s`, `downtime_s`
 
-### Webots Read Interface (For Krish's `visual/webots_controller.py`)
+### Webots Read Interface (For Krish's `visual/controllers/webots_controller/webots_controller.py`)
 ```python
 from data.db import get_latest_telemetry
 
