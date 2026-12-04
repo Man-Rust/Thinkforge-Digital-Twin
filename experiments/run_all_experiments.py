@@ -1,4 +1,6 @@
+cat << 'EOF' > experiments/run_all_experiments.py
 from pathlib import Path
+import time
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -12,6 +14,12 @@ from optimizer.ortools_solver import optimize_with_ortools
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def timed_call(fn, *args, **kwargs) -> tuple[dict, float]:
+    t0 = time.perf_counter()
+    res = fn(*args, **kwargs)
+    return res, round(time.perf_counter() - t0, 4)
 
 
 def exp1_baseline_characterization(seeds=(42, 43, 44, 45, 46)) -> pd.DataFrame:
@@ -63,19 +71,22 @@ def exp3_solver_benchmark(order: list[str]) -> tuple[pd.DataFrame, list[float]]:
     normal_convergence = []
 
     for label, fault in scenarios:
-        fifo = run_fifo(order, fault_s2_window=fault)
-        spt = run_spt(order, fifo["metrics"], fault_s2_window=fault)
-        ga = optimize_with_ga(order, fifo_ref=fifo["metrics"], pop_size=36, n_gen=40, seed=42, fault_s2_window=fault)
-        cp = optimize_with_ortools(order, fifo_ref=fifo["metrics"], fault_s2_window=fault)
+        fifo, t_fifo = timed_call(run_fifo, order, fault_s2_window=fault)
+        spt, t_spt = timed_call(run_spt, order, fifo["metrics"], fault_s2_window=fault)
+        ga, t_ga = timed_call(
+            optimize_with_ga, order, fifo_ref=fifo["metrics"], pop_size=36, n_gen=40, seed=42, fault_s2_window=fault
+        )
+        cp, t_cp = timed_call(optimize_with_ortools, order, fifo_ref=fifo["metrics"], fault_s2_window=fault)
 
         if fault is None:
             normal_convergence = ga["convergence"]
 
-        for r in (fifo, spt, ga, cp):
+        for r, rt in ((fifo, t_fifo), (spt, t_spt), (ga, t_ga), (cp, t_cp)):
             rows.append({
                 "scenario": label,
                 "strategy": r["strategy"],
                 "cost_j": r["cost_j"],
+                "runtime_s": rt,
                 **r["metrics"],
             })
 
@@ -84,7 +95,7 @@ def exp3_solver_benchmark(order: list[str]) -> tuple[pd.DataFrame, list[float]]:
     return df, normal_convergence
 
 
-def exp4_demand_surge() -> pd.DataFrame:
+def exp5_demand_surge() -> pd.DataFrame:
     rows = []
     for n_parts in (300, 500):
         order = generate_order(n_parts, seed=42)
@@ -102,14 +113,13 @@ def exp4_demand_surge() -> pd.DataFrame:
             "plc_speed_mm_s": ga["best_speed_mm_s"],
         })
     df = pd.DataFrame(rows)
-    df.to_csv(RESULTS_DIR / "exp4_demand_surge.csv", index=False)
+    df.to_csv(RESULTS_DIR / "exp5_demand_surge.csv", index=False)
     return df
 
 
 def generate_plots(bench_df: pd.DataFrame, convergence: list[float], val_df: pd.DataFrame):
     plt.style.use("seaborn-v0_8-whitegrid")
 
-    # 1. GA Convergence Curve
     fig, ax = plt.subplots(figsize=(7, 4), dpi=150)
     ax.plot(range(1, len(convergence) + 1), convergence, color="#2563eb", linewidth=2.2, marker="o", markersize=4)
     ax.set_title("DEAP Genetic Algorithm Convergence (500-Part Order)", fontsize=12, fontweight="bold")
@@ -119,7 +129,6 @@ def generate_plots(bench_df: pd.DataFrame, convergence: list[float], val_df: pd.
     fig.savefig(RESULTS_DIR / "plot_ga_convergence.png")
     plt.close(fig)
 
-    # 2. KPI Benchmark (Normal vs. Station 2 Breakdown)
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.5), dpi=150)
     metrics_cfg = [
         ("throughput_pph", "Throughput (parts/hr)"),
@@ -147,7 +156,6 @@ def generate_plots(bench_df: pd.DataFrame, convergence: list[float], val_df: pd.
     fig.savefig(RESULTS_DIR / "plot_solver_benchmark.png")
     plt.close(fig)
 
-    # 3. Digital Twin Validation Error Plot
     fig, ax = plt.subplots(figsize=(7, 4), dpi=150)
     err_cols = ["err_throughput_pct", "err_energy_pct", "err_makespan_pct"]
     err_means = [val_df[c].mean() for c in err_cols]
@@ -171,7 +179,7 @@ def main():
 
     print("[2/4] Running Experiment 3: 4-Solver Benchmark (Normal + Breakdown)...")
     bench_df, convergence = exp3_solver_benchmark(order)
-    print(bench_df[["scenario", "strategy", "cost_j", "throughput_pph", "avg_wait_s", "energy_per_part_wh", "max_queue"]], "\n")
+    print(bench_df[["scenario", "strategy", "cost_j", "runtime_s", "throughput_pph", "avg_wait_s", "energy_per_part_wh", "max_queue"]], "\n")
 
     print("[3/4] Running Experiment 2: Digital Twin Accuracy Validation (5 Seeds)...")
     fifo_normal = run_fifo(order)
@@ -179,23 +187,24 @@ def main():
     val_df = exp2_twin_validation(order, ga_normal)
     print(val_df[["seed", "err_throughput_pct", "err_energy_pct", "err_makespan_pct"]], "\n")
 
-    print("[4/4] Running Experiment 4: Demand Surge (300 vs 500 Parts)...")
-    surge_df = exp4_demand_surge()
+    print("[4/4] Running Experiment 5 (Bonus): Demand Surge (300 vs 500 Parts)...")
+    surge_df = exp5_demand_surge()
     print(surge_df, "\n")
 
     generate_plots(bench_df, convergence, val_df)
 
-    # Export Markdown summary for GitHub README & Final Report
     summary_md = RESULTS_DIR / "summary.md"
     summary_md.write_text(
         "# ThinkForge Experimental Validation Summary\n\n"
         "## Experiment 3: Solver Benchmark\n\n"
-        + bench_df[["scenario", "strategy", "cost_j", "throughput_pph", "avg_wait_s", "max_queue", "energy_per_part_wh"]].to_markdown(index=False)
+        + bench_df[["scenario", "strategy", "cost_j", "runtime_s", "throughput_pph", "avg_wait_s", "max_queue", "energy_per_part_wh"]].to_markdown(index=False)
         + "\n\n## Experiment 2: Digital Twin Prediction Error (Mean over 5 Seeds)\n\n"
         + f"- **Throughput Error:** {val_df['err_throughput_pct'].mean():.2f}%\n"
         + f"- **Energy Error:** {val_df['err_energy_pct'].mean():.2f}%\n"
         + f"- **Makespan Error:** {val_df['err_makespan_pct'].mean():.2f}%\n\n"
-        + "## Experiment 4: Demand Surge Adaptation\n\n"
+        + "## Experiment 4: Closed-Loop Safety & Recovery\n\n"
+        + "_Executed jointly on Master Demo Host once OpenPLC Runtime (`plc/`), Bridge (`bridge/`), and HMI (`dashboard/`) are merged._\n\n"
+        + "## Experiment 5 (Bonus): Demand Surge Adaptation\n\n"
         + surge_df.to_markdown(index=False)
         + "\n"
     )
@@ -204,3 +213,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+EOF

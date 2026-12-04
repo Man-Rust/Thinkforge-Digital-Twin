@@ -1,3 +1,4 @@
+cat << 'EOF' > sim/factory.py
 from pathlib import Path
 import random
 import numpy as np
@@ -154,13 +155,19 @@ def run_simulation(
         idle = max(makespan_s - busy, 0.0)
         energy_kwh += (busy * p_act + idle * p_idle) / 3600.0
 
-    utilization_pct = (sum(stats["busy_time"].values()) / (3.0 * makespan_s)) * 100.0
+    s1_util_pct = (stats["busy_time"]["S1"] / makespan_s) * 100.0
+    s2_util_pct = (stats["busy_time"]["S2"] / makespan_s) * 100.0
+    s3_util_pct = (stats["busy_time"]["S3"] / makespan_s) * 100.0
+    utilization_pct = (s1_util_pct + s2_util_pct + s3_util_pct) / 3.0
 
     return {
         "makespan_s": round(makespan_s, 2),
         "throughput_pph": round((len(order) / makespan_s) * 3600.0, 2),
         "avg_wait_s": round(float(np.mean(stats["wait_times"])), 2),
         "utilization_pct": round(utilization_pct, 2),
+        "s1_util_pct": round(s1_util_pct, 2),
+        "s2_util_pct": round(s2_util_pct, 2),
+        "s3_util_pct": round(s3_util_pct, 2),
         "max_queue": int(stats["max_queue"]),
         "downtime_s": round(stats["downtime_s"], 2),
         "changeovers": int(stats["changeovers"]),
@@ -185,3 +192,4 @@ if __name__ == "__main__":
     print("Noisy Virtual Cell (FIFO):", noisy)
     print("Station 2 Breakdown Test :", fault)
     print(f"Twin Validation Error -> Throughput: {err_tp:.2f}% | Energy: {err_en:.2f}%")
+EOF
