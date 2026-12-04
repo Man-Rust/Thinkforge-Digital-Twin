@@ -1,9 +1,9 @@
-scenario,strategy,cost_j,makespan_s,throughput_pph,avg_wait_s,utilization_pct,max_queue,downtime_s,changeovers,energy_kwh,energy_per_part_wh,conveyor_speed_m_s,release_interval_s
-Normal Operation,FIFO (Baseline),1.0,8513.14,211.44,1050.67,55.33,315,0.0,334,12.628,25.26,0.35,4.286
-Normal Operation,SPT (Heuristic),0.8417,7183.14,250.59,710.53,59.41,243,0.0,2,10.9666,21.93,0.35,4.286
-Normal Operation,DEAP Genetic Algorithm,0.7245,7252.0,248.21,24.3,58.96,15,0.0,8,9.9992,20.0,0.1,14.33
-Normal Operation,OR-Tools CP-SAT,0.7289,7227.0,249.07,69.05,59.05,44,0.0,2,9.9722,19.94,0.1,14.0
-Station 2 Breakdown (600s),FIFO (Baseline),1.0,9104.71,197.7,1201.32,51.74,349,591.57,334,12.7924,25.58,0.35,4.286
-Station 2 Breakdown (600s),SPT (Heuristic),0.8513,7779.71,231.37,839.78,54.86,285,596.57,2,11.1323,22.26,0.35,4.286
-Station 2 Breakdown (600s),DEAP Genetic Algorithm,0.7361,7820.8,230.16,100.61,54.57,42,586.0,2,10.1396,20.28,0.101,14.06
-Station 2 Breakdown (600s),OR-Tools CP-SAT,0.751,7819.0,230.21,210.81,54.58,86,594.0,2,10.1365,20.27,0.1,14.0
+scenario,strategy,cost_j,runtime_s,makespan_s,throughput_pph,avg_wait_s,utilization_pct,s1_util_pct,s2_util_pct,s3_util_pct,max_queue,downtime_s,changeovers,energy_kwh,energy_per_part_wh,conveyor_speed_m_s,release_interval_s
+Normal Operation,FIFO (Baseline),1.0,0.0155,8513.14,211.44,1050.67,55.33,36.99,99.65,29.35,315,0.0,334,12.628,25.26,0.35,4.286
+Normal Operation,SPT (Heuristic),0.8417,0.0152,7183.14,250.59,710.53,59.41,43.84,99.61,34.79,243,0.0,2,10.9666,21.93,0.35,4.286
+Normal Operation,DEAP Genetic Algorithm,0.7243,18.1174,7252.1,248.2,22.66,58.96,43.42,98.99,34.46,14,0.0,8,9.9992,20.0,0.1,14.35
+Normal Operation,OR-Tools CP-SAT,0.7289,1.2321,7227.0,249.07,69.05,59.05,43.57,99.0,34.58,44,0.0,2,9.9722,19.94,0.1,14.0
+Station 2 Breakdown (600s),FIFO (Baseline),1.0,0.0148,9104.71,197.7,1201.32,51.74,34.59,93.17,27.45,349,591.57,334,12.7924,25.58,0.35,4.286
+Station 2 Breakdown (600s),SPT (Heuristic),0.8513,0.0151,7779.71,231.37,839.78,54.86,40.48,91.97,32.12,285,596.57,2,11.1323,22.26,0.35,4.286
+Station 2 Breakdown (600s),DEAP Genetic Algorithm,0.7366,17.2578,7832.86,229.8,95.33,54.48,40.2,91.35,31.9,42,585.88,2,10.1652,20.33,0.112,14.19
+Station 2 Breakdown (600s),OR-Tools CP-SAT,0.751,1.1712,7819.0,230.21,210.81,54.58,40.27,91.51,31.96,86,594.0,2,10.1365,20.27,0.1,14.0

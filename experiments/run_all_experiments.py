@@ -1,4 +1,3 @@
-cat << 'EOF' > experiments/run_all_experiments.py
 from pathlib import Path
 import time
 import matplotlib
@@ -213,4 +212,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-EOF

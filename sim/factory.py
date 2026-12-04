@@ -1,4 +1,3 @@
-cat << 'EOF' > sim/factory.py
 from pathlib import Path
 import random
 import numpy as np
@@ -192,4 +191,3 @@ if __name__ == "__main__":
     print("Noisy Virtual Cell (FIFO):", noisy)
     print("Station 2 Breakdown Test :", fault)
     print(f"Twin Validation Error -> Throughput: {err_tp:.2f}% | Energy: {err_en:.2f}%")
-EOF

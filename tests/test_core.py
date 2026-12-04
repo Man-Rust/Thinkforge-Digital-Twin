@@ -1,9 +1,7 @@
-cat << 'EOF' > tests/test_core.py
 import json
 from pathlib import Path
 import unittest
 
-from pexpect import EOF
 
 from sim.factory import generate_order, run_simulation
 from optimizer import run_optimizer
@@ -73,4 +71,3 @@ class TestThinkForgeCore(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-EOF

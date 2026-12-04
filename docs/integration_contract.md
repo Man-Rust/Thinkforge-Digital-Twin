@@ -1,4 +1,3 @@
-cat << 'EOF' > docs/integration_contract.md
 # ThinkForge — Frozen Integration Contract
 
 This document defines the locked interfaces between **Manan (`sim/`, `optimizer/`, `experiments/`)**, **Harshdeep (`bridge/`, `data/`, `dashboard/`)**, and **Krish (`plc/`, `visual/`)**.
@@ -86,4 +85,3 @@ res = run_optimizer(
 1. When `E_Stop` (`coil 8`) or `Fault_S2` (`coil 9`) goes `TRUE`, OpenPLC immediately forces `Conveyor_Run` (`coil 1`) to `FALSE`.
 2. Recovery requires: (a) clearing the active fault coil back to `FALSE`, and (b) confirming `System_Start` (`coil 0`) is `TRUE` via the HMI control procedure.
 3. AI commands cannot clear faults or restart a halted conveyor.
-EOF
