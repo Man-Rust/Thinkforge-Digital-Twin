@@ -85,3 +85,30 @@ res = run_optimizer(
 1. When `E_Stop` (`coil 8`) or `Fault_S2` (`coil 9`) goes `TRUE`, OpenPLC immediately forces `Conveyor_Run` (`coil 1`) to `FALSE`.
 2. Recovery requires: (a) clearing the active fault coil back to `FALSE`, and (b) confirming `System_Start` (`coil 0`) is `TRUE` via the HMI control procedure.
 3. AI commands cannot clear faults or restart a halted conveyor.
+
+---
+
+## 6. Frozen SQLite WAL Historian (`data/db.py` -> `data/thinkforge.db`)
+
+Enabled in `PRAGMA journal_mode=WAL` so the Modbus bridge, Streamlit HMI, and Krish's Webots controller can read/write concurrently without locking.
+
+### Tables
+* **`telemetry`** *(polled every 250 ms by `bridge/plc_bridge.py`)*:
+  `id`, `ts` (UTC ISO-8601), `system_start`, `conveyor_run`, `active_speed_mm_s`, `proposed_speed_mm_s`, `production_count`, `e_stop`, `fault_s2`, `ai_speed_rejected`
+* **`events`** *(logged on every state transition)*:
+  `id`, `ts`, `event_type`, `severity`, `details`, `active_speed_mm_s`, `production_count`
+* **`optimizer_runs`** *(logged when HMI runs DEAP GA or OR-Tools)*:
+  `id`, `ts`, `strategy`, `cost_j`, `proposed_speed_mm_s`, `throughput_pph`, `energy_per_part_wh`, `avg_wait_s`, `max_queue`, `makespan_s`, `downtime_s`
+
+### Webots Read Interface (For Krish's `visual/webots_controller.py`)
+```python
+from data.db import get_latest_telemetry
+
+state = get_latest_telemetry()
+if state is not None:
+    running = bool(state["conveyor_run"])
+    speed_m_s = state["active_speed_mm_s"] / 1000.0
+    fault_s2 = bool(state["fault_s2"])
+    e_stop = bool(state["e_stop"])
+    prod_count = int(state["production_count"])
+```
