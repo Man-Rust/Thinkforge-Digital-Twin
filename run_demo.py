@@ -85,10 +85,22 @@ def load_contract() -> dict:
         return json.load(file)
 
 
+def _detect_lan_ip() -> str | None:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("10.255.255.255", 1))
+            ip = sock.getsockname()[0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except OSError:
+        return None
+    return None
+
+
 def get_modbus_settings(contract: dict | None = None) -> tuple[str, int]:
     cfg = contract or load_contract()
     modbus = cfg["modbus"]
-    host = str(modbus["host"])
+    host = os.environ.get("THINKFORGE_MODBUS_HOST", str(modbus["host"])).strip() or str(modbus["host"])
     port = int(os.environ.get("THINKFORGE_MODBUS_PORT", modbus["port"]))
     if not 1 <= port <= 65535:
         raise ValueError(f"Invalid Modbus port: {port}")
@@ -336,6 +348,9 @@ def launch_stack(
     port: int = 8080,
     db_path: Path | str = DEFAULT_DB_PATH,
     *,
+    host: str = DEFAULT_HOST,
+    plc_host: str | None = None,
+    plc_port: int | None = None,
     process_factory: Callable[..., subprocess.Popen] | None = None,
     startup_timeout_s: float = STARTUP_TIMEOUT_S,
 ) -> int:
@@ -346,8 +361,9 @@ def launch_stack(
     if not 1 <= int(port) <= 65535:
         raise ValueError("HTTP port must be between 1 and 65535")
 
-    app_host = DEFAULT_HOST
-    base_url = f"http://{app_host}:{int(port)}/"
+    app_host = (host or DEFAULT_HOST).strip() or DEFAULT_HOST
+    probe_host = DEFAULT_HOST if app_host in {"0.0.0.0", "::"} else app_host
+    base_url = f"http://{probe_host}:{int(port)}/"
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT_DIR) + os.pathsep + env.get("PYTHONPATH", "")
     process_factory = process_factory or subprocess.Popen
@@ -355,14 +371,21 @@ def launch_stack(
 
     try:
         cfg = load_contract()
-        plc_host, modbus_port = get_modbus_settings(cfg)
+        default_plc_host, default_modbus_port = get_modbus_settings(cfg)
+        plc_host = (plc_host or default_plc_host).strip() or default_plc_host
+        modbus_port = int(plc_port) if plc_port is not None else default_modbus_port
+        env["THINKFORGE_MODBUS_HOST"] = plc_host
         env["THINKFORGE_MODBUS_PORT"] = str(modbus_port)
         env["THINKFORGE_DB_PATH"] = str(Path(db_path).resolve())
-        if check_port(app_host, int(port)):
+        if check_port(probe_host, int(port)):
             raise LaunchError(
                 f"HTTP port {port} is already in use. Choose another --port; no existing process was stopped."
             )
         if mode == "mock":
+            if plc_host not in {"127.0.0.1", "localhost"}:
+                raise LaunchError(
+                    f"Mock PLC only binds locally; use --mode openplc to connect to remote PLC {plc_host}:{modbus_port}."
+                )
             if check_port(plc_host, modbus_port):
                 raise LaunchError(
                     f"Modbus port {plc_host}:{modbus_port} is already in use. "
@@ -400,6 +423,8 @@ def launch_stack(
                 "--db-path",
                 str(Path(db_path).resolve()),
             ]
+            if plc_host != DEFAULT_HOST:
+                command.extend(["--modbus-host", plc_host])
             app_process = _spawn(command, env, process_factory)
             processes.append(("SCADA server", app_process))
             _wait_for_scada_http(base_url, app_process, startup_timeout_s)
@@ -411,6 +436,11 @@ def launch_stack(
                     "Check that the configured OpenPLC Runtime is running the ThinkForge contract program."
                 )
             print(f"Dashboard: {base_url}")
+            if app_host in {"0.0.0.0", "::"}:
+                lan_ip = _detect_lan_ip()
+                if lan_ip:
+                    print(f"LAN Dashboard (private Wi-Fi/hotspot): http://{lan_ip}:{int(port)}/")
+                    print(f"Webots Remote Telemetry Env: THINKFORGE_SCADA_URL=http://{lan_ip}:{int(port)}")
             print("SCADA owns the only PLC polling loop for this application.")
         else:
             # Keep the historian poller used by the original Streamlit launch.
@@ -649,6 +679,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--port", type=_port_argument, default=8080, help="HTTP port (default: 8080)")
     parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help="HTTP bind address (default: 127.0.0.1; use 0.0.0.0 on a trusted private LAN)",
+    )
+    parser.add_argument(
+        "--plc-host",
+        default=None,
+        help="Override PLC Modbus host (default: THINKFORGE_MODBUS_HOST or contract 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--plc-port",
+        type=_port_argument,
+        default=None,
+        help="Override PLC Modbus port (default: THINKFORGE_MODBUS_PORT or contract 1502)",
+    )
+    parser.add_argument(
         "--db-path",
         type=Path,
         default=DEFAULT_DB_PATH,
@@ -661,7 +707,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.mode == "check":
         return run_health_check()
-    return launch_stack(args.mode, args.ui, args.port, args.db_path)
+    return launch_stack(
+        args.mode,
+        args.ui,
+        args.port,
+        args.db_path,
+        host=args.host,
+        plc_host=args.plc_host,
+        plc_port=args.plc_port,
+    )
 
 
 if __name__ == "__main__":

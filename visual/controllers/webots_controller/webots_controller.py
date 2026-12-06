@@ -13,10 +13,13 @@ that live data in a later integration PR.
 """
 from __future__ import annotations
 
+import json
 import math
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.request import urlopen
 
 from controller import Supervisor
 
@@ -30,7 +33,9 @@ ROOT = project_root()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from data.db import get_latest_telemetry
+from data.db import DEFAULT_DB_PATH, get_latest_telemetry
+
+SCADA_URL = os.environ.get("THINKFORGE_SCADA_URL", "").strip().rstrip("/")
 
 POLL_INTERVAL_S = 0.25
 BELT_MIN_X = -3.15
@@ -40,7 +45,18 @@ ROLLER_COUNT = 18
 
 
 def read_latest_snapshot() -> dict | None:
-    """Read the newest telemetry row through the shared historian API."""
+    """Read telemetry from remote SCADA HTTP snapshot (LAN) or local SQLite WAL."""
+    if SCADA_URL:
+        try:
+            with urlopen(f"{SCADA_URL}/api/telemetry/latest", timeout=0.6) as resp:
+                if resp.status == 200:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    if isinstance(payload, dict) and payload.get("ok"):
+                        return payload.get("telemetry")
+        except Exception as exc:
+            print(f"[ThinkForge Webots] Remote SCADA telemetry unavailable: {exc}", file=sys.stderr)
+            return None
+        return None
     try:
         return get_latest_telemetry()
     except Exception as exc:
@@ -117,7 +133,10 @@ def main() -> None:
     sim_time = 0.0
     phase_positions = {name: initial_positions[name][0] for name in part_defs}
 
-    print(f"[ThinkForge Webots] Reading shared historian: {ROOT / 'data' / 'thinkforge.db'}")
+    if SCADA_URL:
+        print(f"[ThinkForge Webots] Remote LAN telemetry mode: {SCADA_URL}/api/telemetry/latest")
+    else:
+        print(f"[ThinkForge Webots] Local SQLite historian mode: {DEFAULT_DB_PATH}")
     while robot.step(time_step_ms) != -1:
         sim_time = robot.getTime()
 
@@ -125,7 +144,10 @@ def main() -> None:
             snapshot = read_latest_snapshot()
             last_poll_time = sim_time
             telemetry_fresh = False
-            if snapshot and snapshot.get("ts"):
+            if snapshot and "telemetry_fresh" in snapshot:
+                # Trust SCADA server-side freshness in LAN mode to avoid cross-laptop clock skew.
+                telemetry_fresh = bool(snapshot.get("telemetry_fresh"))
+            elif snapshot and snapshot.get("ts"):
                 try:
                     stamp = datetime.fromisoformat(str(snapshot["ts"]).replace("Z", "+00:00"))
                     if stamp.tzinfo is None:

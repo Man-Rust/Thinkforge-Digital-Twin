@@ -685,6 +685,43 @@ async def api_health(request: Request) -> JSONResponse:
     )
 
 
+async def api_telemetry_latest(request: Request) -> JSONResponse:
+    """Read-only latest PLC + cell telemetry snapshot for remote LAN Webots clients."""
+    service = _service(request)
+    state = service.snapshot()
+    coils = state.get("coils") or {}
+    regs = state.get("registers") or {}
+    age = state.get("state_age_s")
+    connected = bool(state.get("plc_connected"))
+    telemetry_fresh = connected and age is not None and float(age) <= 2.0
+    cell_snap = service.cell.snapshot()
+    return JSONResponse(
+        {
+            "ok": True,
+            "telemetry": {
+                "ts": state.get("ts") or state.get("updated_utc") or datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                "plc_connected": connected,
+                "telemetry_fresh": telemetry_fresh,
+                "state_age_s": age,
+                "system_start": bool(coils.get("System_Start", state.get("system_start", False))),
+                "conveyor_run": bool(coils.get("Conveyor_Run", state.get("conveyor_run", False))),
+                "e_stop": bool(coils.get("E_Stop", state.get("e_stop", False))),
+                "fault_s2": bool(coils.get("Fault_S2", state.get("fault_s2", False))),
+                "ai_speed_rejected": bool(coils.get("AI_Speed_Rejected", state.get("ai_speed_rejected", False))),
+                "active_speed_mm_s": int(regs.get("Active_Speed", state.get("active_speed_mm_s", 350))),
+                "proposed_speed_mm_s": int(regs.get("AI_Proposed_Speed", state.get("proposed_speed_mm_s", 350))),
+                "production_count": int(regs.get("Production_Count", state.get("production_count", 0))),
+            },
+            "cell": {
+                "completed_parts": cell_snap.get("completed_parts", 0),
+                "live_power_kw": cell_snap.get("live_power_kw", 0.0),
+                "s2_in_changeover": bool(cell_snap.get("s2_in_changeover", False)),
+                "active_strategy": cell_snap.get("active_strategy", "FIFO"),
+            },
+        }
+    )
+
+
 async def plc_start(request: Request) -> JSONResponse:
     service = _service(request)
     try:
@@ -896,6 +933,7 @@ def create_app(
     routes = [
         Route("/", root, methods=["GET"]),
         Route("/api/health", api_health, methods=["GET"]),
+        Route("/api/telemetry/latest", api_telemetry_latest, methods=["GET"]),
         Route("/api/plc/start", plc_start, methods=["POST"]),
         Route("/api/plc/stop", plc_stop, methods=["POST"]),
         Route("/api/plc/estop", plc_estop, methods=["POST"]),
@@ -924,12 +962,13 @@ def main() -> None:
     parser.add_argument("--mode", choices=("mock", "openplc"), default="openplc")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--modbus-host", default=os.getenv("THINKFORGE_MODBUS_HOST", str(MODBUS_DEFAULTS["host"])))
     parser.add_argument("--modbus-port", type=int, default=int(os.getenv("THINKFORGE_MODBUS_PORT", MODBUS_DEFAULTS["port"])))
     parser.add_argument("--db-path", default=str(DEFAULT_DB_PATH))
     args = parser.parse_args()
     app = create_app(
         mode=args.mode,
-        host=args.host,
+        host=args.modbus_host,
         modbus_port=args.modbus_port,
         db_path=args.db_path,
     )
