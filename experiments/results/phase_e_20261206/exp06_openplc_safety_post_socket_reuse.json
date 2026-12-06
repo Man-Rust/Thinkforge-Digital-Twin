@@ -1,0 +1,116 @@
+{
+  "experiment_id": "EXP06_OPENPLC_SAFETY",
+  "status": "PASS",
+  "backend_mode": "openplc",
+  "openplc_verified": true,
+  "steps": [
+    {
+      "id": 2,
+      "ts": "2026-12-06T08:40:37.158+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 1: Start line \u2014 PLC reports Conveyor_Run=True.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 3,
+      "ts": "2026-12-06T08:40:37.316+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 2: Valid speed \u2014 250 mm/s accepted by the PLC.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 7,
+      "ts": "2026-12-06T08:40:37.487+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 3: Unsafe speed \u2014 900 mm/s rejected; active speed stayed at 250 mm/s.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 8,
+      "ts": "2026-12-06T08:40:37.565+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 4: Station 2 fault \u2014 Fault_S2 halted the PLC conveyor.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 12,
+      "ts": "2026-12-06T08:40:37.761+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 5: Recovery \u2014 Fault cleared; Start was reset low for PLC scans before deliberate restart.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 14,
+      "ts": "2026-12-06T08:40:37.852+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 6: E-stop \u2014 E-stop halted the line; it was cleared with Start low, leaving restart deliberate.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    }
+  ],
+  "final_telemetry": {
+    "id": 830,
+    "ts": "2026-12-06T08:40:38.081+00:00",
+    "plc_connected": 1,
+    "system_start": 0,
+    "conveyor_run": 0,
+    "active_speed_mm_s": 250,
+    "proposed_speed_mm_s": 900,
+    "production_count": 0,
+    "e_stop": 0,
+    "fault_s2": 0,
+    "ai_speed_rejected": 1
+  },
+  "health": {
+    "ok": true,
+    "service": "ThinkForge SCADA Gateway",
+    "backend_mode": "openplc",
+    "plc_connected": true,
+    "plc_state_age_s": 0.14100000000325963,
+    "modbus": {
+      "host": "127.0.0.1",
+      "port": 1502,
+      "coils": {
+        "System_Start": 0,
+        "Conveyor_Run": 1,
+        "AI_Apply_Cmd": 2,
+        "AI_Speed_Rejected": 3,
+        "E_Stop": 8,
+        "Fault_S2": 9,
+        "Part_Exit_Pulse": 10
+      },
+      "holding_registers": {
+        "AI_Proposed_Speed": 1024,
+        "Active_Speed": 1025,
+        "Production_Count": 1026
+      }
+    },
+    "modbus_connection": {
+      "host": "127.0.0.1",
+      "port": 21503
+    },
+    "safety_limits_mm_s": {
+      "min_speed": 100,
+      "max_speed": 600,
+      "default_speed": 350
+    },
+    "background": {
+      "poller_alive": true,
+      "live_cell_alive": true,
+      "pulse_worker_alive": true
+    }
+  },
+  "historian": "C:\\Users\\singl\\AppData\\Local\\Temp\\thinkforge_phase_e_openplc_launcher_20261206.db",
+  "recorded_utc": "2026-12-06T08:40:38+00:00"
+}

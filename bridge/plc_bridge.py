@@ -26,7 +26,11 @@ class PLCBridge:
             host=host or modbus["host"],
             port=modbus["port"] if port is None else port,
             auto_open=True,
-            auto_close=True,
+            # Keep the TCP session open across the poller's individual coil and
+            # register reads. Closing every request at 250 ms polling frequency
+            # creates thousands of Windows TIME_WAIT sockets and can exhaust
+            # the local ephemeral port range during a long demo.
+            auto_close=False,
             timeout=3,
         )
 

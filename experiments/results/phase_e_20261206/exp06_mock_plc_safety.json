@@ -1,0 +1,76 @@
+{
+  "experiment_id": "EXP06_MOCK_PLC_SAFETY",
+  "status": "PASS",
+  "backend_mode": "mock",
+  "steps": [
+    {
+      "id": 213,
+      "ts": "2026-12-06T08:13:22.918+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 1: Start line \u2014 PLC reports Conveyor_Run=True.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 216,
+      "ts": "2026-12-06T08:13:23.102+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 2: Valid speed \u2014 250 mm/s accepted by the PLC.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 217,
+      "ts": "2026-12-06T08:13:23.315+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 3: Unsafe speed \u2014 900 mm/s rejected; active speed stayed at 250 mm/s.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 222,
+      "ts": "2026-12-06T08:13:23.706+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 4: Station 2 fault \u2014 Fault_S2 halted the PLC conveyor.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 225,
+      "ts": "2026-12-06T08:13:24.129+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 5: Recovery \u2014 Fault cleared; Start was reset low for PLC scans before deliberate restart.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    },
+    {
+      "id": 226,
+      "ts": "2026-12-06T08:13:24.380+00:00",
+      "event_type": "EXP4_STEP_PASSED",
+      "severity": "INFO",
+      "details": "Step 6: E-stop \u2014 E-stop halted the line; it was cleared with Start low, leaving restart deliberate.",
+      "active_speed_mm_s": null,
+      "production_count": null
+    }
+  ],
+  "final_telemetry": {
+    "id": 5124,
+    "ts": "2026-12-06T08:13:24.504+00:00",
+    "plc_connected": 1,
+    "system_start": 0,
+    "conveyor_run": 0,
+    "active_speed_mm_s": 250,
+    "proposed_speed_mm_s": 900,
+    "production_count": 87,
+    "e_stop": 0,
+    "fault_s2": 0,
+    "ai_speed_rejected": 1
+  },
+  "recorded_utc": "2026-12-06T08:13:24+00:00",
+  "openplc_verified": false
+}
