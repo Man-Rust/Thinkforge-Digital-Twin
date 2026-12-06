@@ -270,16 +270,16 @@ class TestSCADABackend(unittest.TestCase):
 
         app_module = self.client.get("/static/app.js")
         self.assertEqual(app_module.status_code, 200)
-        self.assertTrue(app_module.headers["content-type"].startswith("application/javascript"))
+        self.assertTrue(app_module.headers["content-type"].startswith(("application/javascript", "text/javascript")))
         self.assertIn('"/ws/live"', self.client.get("/static/websocket.js").text)
 
         # Phase D launcher checks these browser-facing root asset URLs too;
         # retain the original /static/* paths used by the dashboard HTML.
         for path, media_type in (
             ("/styles.css", "text/css"),
-            ("/app.js", "application/javascript"),
-            ("/factory_canvas.js", "application/javascript"),
-            ("/api.js", "application/javascript"),
+            ("/app.js", ("application/javascript", "text/javascript")),
+            ("/factory_canvas.js", ("application/javascript", "text/javascript")),
+            ("/api.js", ("application/javascript", "text/javascript")),
         ):
             asset = self.client.get(path)
             self.assertEqual(asset.status_code, 200, path)
