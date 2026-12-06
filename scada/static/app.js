@@ -12,12 +12,26 @@ import {
   valueText,
 } from "./components.js";
 import { FactoryCanvas } from "./factory_canvas.js";
+import { Factory3DViewport } from "./factory_3d.js";
 import { LiveWebSocket } from "./websocket.js";
 
 const dom = Object.fromEntries(
   Array.from(document.querySelectorAll("[id]"), (node) => [node.id, node]),
 );
 const factory = new FactoryCanvas(dom["factory-canvas"]);
+let twinMode = "3d";
+let selectedStation = "s2";
+const STATION_META = {
+  s1: { title: "S1 — Preparation Gantry Cell", op: "Pneumatic Clamping & Deburring", cycles: "A:6s · B:8s · C:5s" },
+  s2: { title: "S2 — CNC Machining Center (Bottleneck)", op: "Precision Milling + 4.0s ATC Changeover", cycles: "A:14s · B:18s · C:11s" },
+  s3: { title: "S3 — Vision Inspection & Pneumatic Sort", op: "Laser Profile Scan & A/B/C Diverter", cycles: "A:5s · B:6s · C:4s" },
+};
+const factory3d = new Factory3DViewport(dom["factory-3d"], {
+  onSelectStation: (stationKey) => {
+    selectedStation = stationKey;
+    renderStationInspector();
+  },
+});
 const busyActions = new Set();
 let latestFrame = null;
 let frameReceivedAt = 0;
@@ -36,6 +50,7 @@ function onFrame(frame, receivedAt) {
   latestFrame = frame;
   frameReceivedAt = receivedAt;
   factory.setSnapshot(frame.cell, receivedAt);
+  factory3d.setSnapshot(frame.cell, receivedAt);
   renderLatest();
   renderEvents(frame.events);
   drawSpeedChart(dom["speed-chart"], frame.history);
@@ -80,6 +95,8 @@ function renderLatest() {
     && coils.E_Stop !== true
     && coils.Fault_S2 !== true;
   factory.setMotionAllowed(moving);
+  factory3d.setMotionAllowed(moving);
+  renderStationInspector();
 }
 
 function runAction(key, button, label, operation) {
@@ -104,7 +121,167 @@ async function performAction(key, button, label, operation, onSuccess) {
   }
 }
 
+function setTwinMode(mode) {
+  twinMode = mode === "2d" ? "2d" : "3d";
+  const is3d = twinMode === "3d";
+  if (dom["factory-canvas"]) dom["factory-canvas"].hidden = is3d;
+  if (dom["factory-3d-shell"]) dom["factory-3d-shell"].hidden = !is3d;
+  dom["mode-btn-3d"]?.classList.toggle("is-active", is3d);
+  dom["mode-btn-2d"]?.classList.toggle("is-active", !is3d);
+  factory3d.setActive(is3d);
+}
+
+function renderStationInspector() {
+  const meta = STATION_META[selectedStation] || STATION_META.s2;
+  const cell = latestFrame?.cell || {};
+  const plc = latestFrame?.plc || {};
+  const st = cell.stations?.[selectedStation] || {};
+  const qDepth = cell.queues?.["q" + selectedStation.slice(1)] ?? cell["q" + selectedStation.slice(1)] ?? 0;
+  const util = Number(st.utilization_pct || 0);
+  const prog = Math.round(Number(st.progress || 0) * 100);
+  const faultS2 = Boolean(cell.fault_s2 || plc.coils?.Fault_S2);
+  const eStop = Boolean(cell.e_stop || plc.coils?.E_Stop);
+  const changeover = selectedStation === "s2" && Boolean(cell.s2_in_changeover);
+
+  if (dom["insp-title"]) dom["insp-title"].textContent = meta.title;
+  if (dom["insp-part"]) {
+    dom["insp-part"].textContent = st.part_id != null ? `Part #${st.part_id} (Type ${st.part_type})` : "Empty / Idle";
+  }
+  if (dom["insp-progress"]) {
+    dom["insp-progress"].textContent = changeover
+      ? `ATC ${Number(cell.changeover_remaining_s || 0).toFixed(1)}s`
+      : `${prog}% (${meta.cycles})`;
+  }
+  if (dom["insp-q-util"]) {
+    dom["insp-q-util"].textContent = `Q${qDepth} · ${util.toFixed(1)}%`;
+  }
+
+  let opText = meta.op;
+  let badgeText = "IDLE";
+  let badgeClass = "insp-badge";
+  if (eStop) {
+    opText = "HARD E-STOP INTERLOCK — LINE FROZEN";
+    badgeText = "E-STOP";
+    badgeClass = "insp-badge is-fault";
+  } else if (selectedStation === "s2" && faultS2) {
+    opText = "STATION 2 FAULT INTERLOCK ACTIVE";
+    badgeText = "FAULT";
+    badgeClass = "insp-badge is-fault";
+  } else if (changeover) {
+    opText = `Tool Turret Changeover (${Number(cell.changeover_remaining_s || 0).toFixed(1)}s rem)`;
+    badgeText = "CHANGEOVER";
+    badgeClass = "insp-badge is-warn";
+  } else if (st.part_id != null && cell.conveyor_run) {
+    opText = `Active: ${meta.op}`;
+    badgeText = "RUNNING";
+    badgeClass = "insp-badge is-run";
+  } else if (!cell.conveyor_run) {
+    opText = "Conveyor Halted — Waiting for PLC Start";
+    badgeText = "HALTED";
+  }
+
+  if (dom["insp-op"]) dom["insp-op"].textContent = opText;
+  if (dom["insp-state-badge"]) {
+    dom["insp-state-badge"].textContent = badgeText;
+    dom["insp-state-badge"].className = badgeClass;
+  }
+
+  document.querySelectorAll("[data-inspect-station]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.inspectStation === selectedStation);
+  });
+  document.querySelectorAll(".station-card[data-station]").forEach((card) => {
+    card.classList.toggle("is-selected", card.dataset.station === selectedStation);
+  });
+
+  const bins = factory3d.getSortedCounts();
+  if (dom["bin-count-a"]) dom["bin-count-a"].textContent = String(bins.A);
+  if (dom["bin-count-b"]) dom["bin-count-b"].textContent = String(bins.B);
+  if (dom["bin-count-c"]) dom["bin-count-c"].textContent = String(bins.C);
+}
+
+function init3DWorkspace() {
+  document.querySelectorAll("[data-twin-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setTwinMode(btn.dataset.twinMode));
+  });
+
+  document.querySelectorAll("[data-cam-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-cam-preset]").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      factory3d.setCameraPreset(btn.dataset.camPreset);
+    });
+  });
+
+  dom["toggle-tf-frames"]?.addEventListener("click", () => {
+    const next = !dom["toggle-tf-frames"].classList.contains("is-active");
+    dom["toggle-tf-frames"].classList.toggle("is-active", next);
+    dom["toggle-tf-frames"].setAttribute("aria-pressed", String(next));
+    factory3d.setShowTfFrames(next);
+  });
+
+  dom["toggle-3d-labels"]?.addEventListener("click", () => {
+    const next = !dom["toggle-3d-labels"].classList.contains("is-active");
+    dom["toggle-3d-labels"].classList.toggle("is-active", next);
+    dom["toggle-3d-labels"].setAttribute("aria-pressed", String(next));
+    factory3d.setShowLabels(next);
+  });
+
+  const selectAndInspect = (stationKey, focusCam = false) => {
+    selectedStation = stationKey;
+    factory3d.selectStation(stationKey, false);
+    if (focusCam && twinMode === "3d") {
+      factory3d.setCameraPreset(stationKey);
+    }
+    renderStationInspector();
+  };
+
+  document.querySelectorAll("[data-inspect-station]").forEach((btn) => {
+    btn.addEventListener("click", () => selectAndInspect(btn.dataset.inspectStation, false));
+  });
+  document.querySelectorAll(".station-card[data-station]").forEach((card) => {
+    card.addEventListener("click", () => selectAndInspect(card.dataset.station, true));
+  });
+
+  dom["hud-focus-cam"]?.addEventListener("click", () => factory3d.setCameraPreset(selectedStation));
+
+  dom["hud-fault-toggle"]?.addEventListener("click", async () => {
+    const curr = Boolean(latestFrame?.cell?.fault_s2 || latestFrame?.plc?.coils?.Fault_S2);
+    try {
+      const resp = await fetch("/api/plc/fault-s2", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !curr }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Fault toggle failed");
+      showToast(!curr ? "Station 2 Fault interlock injected." : "Station 2 Fault cleared.", !curr ? "warning" : "info");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+
+  dom["hud-unsafe-test"]?.addEventListener("click", async () => {
+    try {
+      const resp = await fetch("/api/plc/speed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speed_mm_s: 900 }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Speed proposal failed");
+      const active = data.active_speed_mm_s ?? data.plc?.registers?.Active_Speed ?? "safe";
+      showToast(`PLC rejected 900 mm/s — Active_Speed preserved at ${active} mm/s.`, "warning");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+
+  setTwinMode("3d");
+  renderStationInspector();
+}
+
 function attachControlEvents() {
+  init3DWorkspace();
   dom["plc-start"]?.addEventListener("click", () => {
     performAction("plc-start", dom["plc-start"], "STARTING…", () => api.start(), () => {
       showToast("PLC start command accepted by the gateway; waiting for the PLC state.");
