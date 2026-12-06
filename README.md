@@ -11,17 +11,17 @@ A **Software-in-the-Loop (Virtual Commissioning)** cyber-physical smart manufact
 
 > **SENSE → MODEL → SIMULATE → OPTIMIZE → ACT → MEASURE**
 
-Instead of relying on static factory rules or a standalone ML script, **ThinkForge** couples a deterministic **OpenPLC v4** controller (IEC 61131-3 Structured Text over Modbus TCP) with a fast-forward **SimPy Shadow Digital Twin**, multi-objective AI optimization (**DEAP Genetic Algorithm** and **Google OR-Tools CP-SAT**), an event-level **SQLite** historian, an interactive **Streamlit** HMI, and a **Webots** 3D factory visualizer.
+**ThinkForge** couples a software **OpenPLC v4** controller (IEC 61131-3 Structured Text over Modbus TCP) with the existing fast-forward **SimPy** batch model, a real-time live cell, scheduling optimization (**DEAP Genetic Algorithm**, **Google OR-Tools CP-SAT**, FIFO and SPT), an event-level **SQLite WAL** historian, an ISA-101-style **SCADA** dashboard, the preserved **Streamlit** interface, and a read-only **Webots** 3D factory visualizer.
 
 ---
 
-## Key Highlights
+## Project characteristics
 
-- **+17.39% Throughput & -20.82% Energy/Part** over conventional FIFO control on a 500-part mixed production batch (`A`, `B`, `C`).
-- **-97.69% Average Queue Waiting Time** (`1050.67 s → 24.30 s`) and **-95.24% Peak Queue Buildup** (`315 → 15` parts) by jointly optimizing product batching, PLC conveyor speed, and release pacing.
-- **Fault-Resilient Recovery:** Under a 600-second Station 2 breakdown, DEAP GA improves throughput by **+16.42%** while slashing queue wait time by **91.63%** vs. FIFO (and **52.3%** vs. OR-Tools CP-SAT).
-- **Validated Digital Twin Fidelity:** **< 0.1% Mean Absolute Percentage Error** across throughput (`0.07%`), energy (`0.06%`), and makespan (`0.07%`) against a stochastic ($\pm 5\%$ jitter) virtual cell over 5 seeds.
-- **Deterministic Safety Isolation:** AI operates strictly at the supervisory layer. OpenPLC interlocks stop the conveyor on E-Stop or Station 2 faults. Speed commands outside `100–600 mm/s` are rejected, and the previous safe speed is retained; unsafe values are never clamped into range.
+- The fast-forward SimPy batch simulator remains separate from the deterministic real-time live cell.
+- The optimizer produces proposals; the PLC accepts or rejects them under the frozen `100–600 mm/s` safety limit.
+- The SCADA gateway owns one synchronized PLC poller, a queued part-completion pulse worker and a 10 Hz WebSocket feed.
+- Webots reads the shared SQLite historian and animates representative products; it does not mirror each live-cell part coordinate.
+- Phase E results are documented in `docs/EXPERIMENTS.md`. They are single-seed software simulation outputs, not plant production measurements. Mock PLC and OpenPLC safety evidence are reported separately.
 
 ---
 
@@ -49,7 +49,7 @@ flowchart LR
     end
 
     subgraph Interface["Operator HMI"]
-        HMI["Streamlit Dashboard + Fault Injection"]
+        HMI["ISA-101 SCADA + Preserved Streamlit HMI"]
     end
 
     PLC <-->|"Modbus Coils & Holding Regs"| BR
@@ -64,19 +64,33 @@ flowchart LR
 
 ## Run the local demo
 
-Install dependencies, then start the complete stack with the Mock PLC:
+Install dependencies and run the read-only setup check:
 
 ```powershell
 python -m pip install -r requirements.txt
-python run_demo.py --mode mock
+python run_demo.py --mode check
 ```
 
-The default ports are Modbus `1502` and Streamlit `8501`. To use alternate
-ports, set `THINKFORGE_MODBUS_PORT` and `STREAMLIT_SERVER_PORT` before launching;
-the same Modbus override is used by the mock PLC, bridge, and dashboard.
+Start the Mock PLC with the SCADA dashboard. Choose free local ports; the
+values below were exercised during Phase E:
 
 ```powershell
-$env:THINKFORGE_MODBUS_PORT = "15502"
-$env:STREAMLIT_SERVER_PORT = "18501"
-python run_demo.py --mode mock
+$sharedDb = Join-Path $env:TEMP 'thinkforge-demo-mock.db'
+$env:THINKFORGE_MODBUS_PORT = '21506'
+python run_demo.py --mode mock --ui scada --port 18083 --db-path $sharedDb
 ```
+
+Open `http://127.0.0.1:18083/` and stop the launcher with `Ctrl+C`.
+
+For OpenPLC on a machine where Docker's Linux engine is available and host
+port `1502` is free:
+
+```powershell
+docker compose -f plc/docker-compose.yml up -d
+python run_demo.py --mode openplc --ui scada --port 8080
+```
+
+Use `--ui streamlit` to launch the preserved Streamlit HMI. See
+[`docs/INTEGRATION_GUIDE.md`](docs/INTEGRATION_GUIDE.md) for alternate-port,
+Webots and troubleshooting instructions. Read [`docs/OPERATOR_GUIDE.md`](docs/OPERATOR_GUIDE.md)
+before the live safety demonstration.

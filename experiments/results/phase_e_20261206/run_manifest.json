@@ -1,0 +1,13 @@
+{
+  "started_utc": "2026-12-06T07:49:56+00:00",
+  "finished_utc": "2026-12-06T07:50:11+00:00",
+  "git_revision": "cd19aba5cf67c0f93116739f2eea9d9de554ea90",
+  "seed": 42,
+  "order_path": "data\\order_500.csv",
+  "order_sha256": "dc42591eeffcb69f9a4f7b7ac429affd680a43c008347954a8ba2d96cb1ba0a7",
+  "order_count": 500,
+  "ga_population": 28,
+  "ga_generations": 30,
+  "source": "sim.factory, optimizer.baselines, optimizer.ga_deap, optimizer.ortools_solver",
+  "results_classification": "deterministic software simulation; not plant production data"
+}

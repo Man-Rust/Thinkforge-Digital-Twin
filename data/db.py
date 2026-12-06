@@ -1,11 +1,14 @@
 from contextlib import closing
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import sqlite3
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-DEFAULT_DB_PATH = ROOT_DIR / "data" / "thinkforge.db"
+DEFAULT_DB_PATH = Path(
+    os.environ.get("THINKFORGE_DB_PATH", ROOT_DIR / "data" / "thinkforge.db")
+).expanduser()
 
 
 def _connect(db_path: Path = DEFAULT_DB_PATH) -> sqlite3.Connection:

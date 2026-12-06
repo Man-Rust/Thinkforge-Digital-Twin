@@ -1,43 +1,54 @@
-#VRML_SIM R2025a utf8
+﻿#VRML_SIM R2027a utf8
 
 WorldInfo {
-  basicTimeStep 32
-  contactProperties [ ]
 }
 Viewpoint {
-  orientation 1 0 0 -0.82
-  position 0 7.8 14.5
+  orientation -0.6151211216310866 0.6189773322857091 0.48835752051113257 2.2280786269876924
+  position 0.0590988333997792 5.987807681874182 16.2917254104861
   description "ThinkForge three-station factory"
 }
 Background {
-  skyColor [ 0.12 0.16 0.22 ]
+  skyColor [
+    0.12 0.16 0.22
+  ]
 }
 DirectionalLight {
   direction -0.4 -1 -0.3
-  intensity 1.2
+  intensity 2.2
   castShadows TRUE
 }
-
-# Factory floor
+DirectionalLight {
+  direction 0.2 -1 0.8
+  intensity 1.1
+  castShadows FALSE
+}
+PointLight {
+  location 0 7 5
+  intensity 1.5
+  attenuation 0 0 0.035
+  color 0.78 0.86 1
+  castShadows FALSE
+}
 Solid {
   translation 0 -0.12 0
-  name "Factory Floor"
   children [
     Shape {
       appearance PBRAppearance {
         baseColor 0.22 0.25 0.29
         roughness 0.9
       }
-      geometry Box { size 10.5 0.2 5.5 }
+      geometry Box {
+        size 10.5 0.2 5.5
+      }
     }
   ]
-  boundingObject Box { size 10.5 0.2 5.5 }
+  name "Factory Floor"
+  boundingObject Box {
+    size 10.5 0.2 5.5
+  }
 }
-
-# Main conveyor belt, running along the X axis.
 Solid {
   translation 0 0.15 0
-  name "Main Conveyor"
   children [
     Shape {
       appearance PBRAppearance {
@@ -45,141 +56,323 @@ Solid {
         roughness 0.8
         metalness 0.25
       }
-      geometry Box { size 7.2 0.22 1.15 }
+      geometry Box {
+        size 7.2 0.22 1.15
+      }
     }
-    Transform {
+    Pose {
       translation 0 0.13 0
       children [
         Shape {
-          appearance PBRAppearance { baseColor 0.35 0.37 0.4 }
-          geometry Box { size 7.15 0.025 0.82 }
+          appearance PBRAppearance {
+            baseColor 0.35 0.37 0.4
+          }
+          geometry Box {
+            size 7.15 0.025 0.82
+          }
         }
       ]
     }
   ]
-  boundingObject Box { size 7.2 0.22 1.15 }
+  name "Main Conveyor"
+  boundingObject Box {
+    size 7.2 0.22 1.15
+  }
 }
-
-# Station 1 - preparation cell
 Solid {
-  translation -2.0 0.85 -1.35
-  name "S1 Preparation"
+  translation -2 0.85 -1.35
   children [
     Shape {
-      appearance PBRAppearance { baseColor 0.12 0.38 0.78 roughness 0.65 }
-      geometry Box { size 1.55 1.7 1.05 }
+      appearance PBRAppearance {
+        baseColor 0.12 0.38 0.78
+        roughness 0.65
+      }
+      geometry Box {
+        size 1.55 1.7 1.05
+      }
     }
-    Transform {
+    Pose {
       translation 0 0.95 0
-      children [ Shape { appearance PBRAppearance { baseColor 0.7 0.75 0.8 } geometry Box { size 1.8 0.12 1.25 } } ]
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.7 0.75 0.8
+          }
+          geometry Box {
+            size 1.8 0.12 1.25
+          }
+        }
+      ]
     }
   ]
-  boundingObject Box { size 1.55 1.7 1.05 }
+  name "S1 Preparation"
+  boundingObject Box {
+    size 1.55 1.7 1.05
+  }
 }
-
-# Station 2 - manufacturing bottleneck cell
 Solid {
   translation 0 1.05 -1.35
-  name "S2 Manufacturing Bottleneck"
   children [
     Shape {
-      appearance PBRAppearance { baseColor 0.82 0.43 0.08 roughness 0.65 }
-      geometry Box { size 1.65 2.1 1.15 }
+      appearance PBRAppearance {
+        baseColor 0.82 0.43 0.08
+        roughness 0.65
+      }
+      geometry Box {
+        size 1.65 2.1 1.15
+      }
     }
-    Transform {
+    Pose {
       translation 0 1.15 0
-      children [ Shape { appearance PBRAppearance { baseColor 0.25 0.27 0.3 } geometry Box { size 1.85 0.14 1.35 } } ]
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.25 0.27 0.3
+          }
+          geometry Box {
+            size 1.85 0.14 1.35
+          }
+        }
+      ]
     }
-    Transform {
+    Pose {
       translation 0 0.1 0.61
-      children [ Shape { appearance PBRAppearance { baseColor 0.95 0.72 0.12 } geometry Box { size 0.55 0.35 0.08 } } ]
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.95 0.72 0.12
+          }
+          geometry Box {
+            size 0.55 0.35 0.08
+          }
+        }
+      ]
     }
   ]
-  boundingObject Box { size 1.65 2.1 1.15 }
+  name "S2 Manufacturing Bottleneck"
+  boundingObject Box {
+    size 1.65 2.1 1.15
+  }
 }
-
-# Station 3 - inspection and sorting cell
 Solid {
-  translation 2.0 0.85 -1.35
-  name "S3 Inspection Sort"
+  translation 2 0.85 -1.35
   children [
     Shape {
-      appearance PBRAppearance { baseColor 0.13 0.52 0.32 roughness 0.65 }
-      geometry Box { size 1.55 1.7 1.05 }
+      appearance PBRAppearance {
+        baseColor 0.13 0.52 0.32
+        roughness 0.65
+      }
+      geometry Box {
+        size 1.55 1.7 1.05
+      }
     }
-    Transform {
+    Pose {
       translation 0 0.95 0
-      children [ Shape { appearance PBRAppearance { baseColor 0.7 0.75 0.8 } geometry Box { size 1.8 0.12 1.25 } } ]
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.7 0.75 0.8
+          }
+          geometry Box {
+            size 1.8 0.12 1.25
+          }
+        }
+      ]
     }
   ]
-  boundingObject Box { size 1.55 1.7 1.05 }
+  name "S3 Inspection Sort"
+  boundingObject Box {
+    size 1.55 1.7 1.05
+  }
 }
-
-# Station status indicators (their colors are changed by the Supervisor).
 DEF S1_LED Solid {
-  translation -2.0 2.0 -0.62
+  translation -2 2 -0.62
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.1 0.75 0.2
+        emissiveColor 0.1 0.35 0.1
+      }
+      geometry Sphere {
+        radius 0.16
+      }
+    }
+  ]
   name "S1 Status"
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.75 0.25 emissiveColor 0.1 0.35 0.1 } geometry Sphere { radius 0.16 } } ]
 }
 DEF S2_LED Solid {
   translation 0 2.25 -0.62
-  name "S2 Status"
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.75 0.25 emissiveColor 0.1 0.35 0.1 } geometry Sphere { radius 0.16 } } ]
-}
-DEF S3_LED Solid {
-  translation 2.0 2.0 -0.62
-  name "S3 Status"
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.75 0.25 emissiveColor 0.1 0.35 0.1 } geometry Sphere { radius 0.16 } } ]
-}
-DEF ESTOP_LED Solid {
-  translation -4.35 1.2 1.0
-  name "Emergency Stop Indicator"
-  children [ Shape { appearance PBRAppearance { baseColor 0.25 0.25 0.25 emissiveColor 0.05 0.05 0.05 } geometry Sphere { radius 0.19 } } ]
-}
-DEF REJECT_LED Solid {
-  translation 4.35 1.2 1.0
-  name "AI Rejection Indicator"
-  children [ Shape { appearance PBRAppearance { baseColor 0.25 0.25 0.25 emissiveColor 0.05 0.05 0.05 } geometry Sphere { radius 0.19 } } ]
-}
-
-# Three product types: their motion is driven by PLC run state and validated speed.
-DEF PART_A Solid {
-  translation -3.15 0.48 0
-  name "Product A"
-  children [ Shape { appearance PBRAppearance { baseColor 0.12 0.42 0.95 roughness 0.5 } geometry Box { size 0.38 0.38 0.38 } } ]
-}
-DEF PART_B Solid {
-  translation -1.05 0.48 0
-  name "Product B"
-  children [ Shape { appearance PBRAppearance { baseColor 0.12 0.8 0.36 roughness 0.5 } geometry Box { size 0.38 0.38 0.38 } } ]
-}
-DEF PART_C Solid {
-  translation 1.05 0.48 0
-  name "Product C"
-  children [ Shape { appearance PBRAppearance { baseColor 0.98 0.72 0.12 roughness 0.5 } geometry Box { size 0.38 0.38 0.38 } } ]
-}
-
-# Simple animated sorting diverter at the S3 exit. It swings when PLC count rises.
-DEF SORT_DIVERTER Solid {
-  translation 3.25 0.75 0.7
-  name "S3 Sorting Diverter"
-  rotation 0 1 0 0
   children [
     Shape {
-      appearance PBRAppearance { baseColor 0.82 0.84 0.87 metalness 0.55 roughness 0.35 }
-      geometry Cylinder { radius 0.12 height 0.32 }
-    }
-    Transform {
-      translation 0 0.28 0.48
-      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.25 0.12 metalness 0.3 } geometry Box { size 0.16 0.16 1.0 } } ]
+      appearance PBRAppearance {
+        baseColor 0.1 0.75 0.2
+        emissiveColor 0.1 0.35 0.1
+      }
+      geometry Sphere {
+        radius 0.16
+      }
     }
   ]
+  name "S2 Status"
 }
-
-# A headless Supervisor performs read-only SQLite monitoring and visual updates.
+DEF S3_LED Solid {
+  translation 2 2 -0.62
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.1 0.75 0.2
+        emissiveColor 0.1 0.35 0.1
+      }
+      geometry Sphere {
+        radius 0.16
+      }
+    }
+  ]
+  name "S3 Status"
+}
+DEF ESTOP_LED Solid {
+  translation -4.35 1.2 1
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.28 0.3 0.33
+        emissiveColor 0.05 0.05 0.05
+      }
+      geometry Sphere {
+        radius 0.19
+      }
+    }
+  ]
+  name "Emergency Stop Indicator"
+}
+DEF REJECT_LED Solid {
+  translation 4.35 1.2 1
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 1 0.48 0.02
+        emissiveColor 0.05 0.05 0.05
+      }
+      geometry Sphere {
+        radius 0.19
+      }
+    }
+  ]
+  name "AI Rejection Indicator"
+}
+DEF PART_A Solid {
+  translation -1.404080000000016 0.48 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.12 0.42 0.95
+        roughness 0.5
+      }
+      geometry Box {
+        size 0.38 0.38 0.38
+      }
+    }
+  ]
+  name "Product A"
+}
+DEF PART_B Solid {
+  translation 0.7079199999999841 0.48 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.12 0.8 0.36
+        roughness 0.5
+      }
+      geometry Box {
+        size 0.38 0.38 0.38
+      }
+    }
+  ]
+  name "Product B"
+}
+DEF PART_C Solid {
+  translation 2.79175999999997 0.48 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.98 0.72 0.12
+        roughness 0.5
+      }
+      geometry Box {
+        size 0.38 0.38 0.38
+      }
+    }
+  ]
+  name "Product C"
+}
+DEF SORT_DIVERTER Solid {
+  translation 3.25 0.75 0.7
+  rotation 0 1 0 0.6413458637352206
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.82 0.84 0.87
+        roughness 0.35
+        metalness 0.55
+      }
+      geometry Cylinder {
+        height 0.32
+        radius 0.12
+      }
+    }
+    Pose {
+      translation 0 0.28 0.48
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.9 0.25 0.12
+            metalness 0.3
+          }
+          geometry Box {
+            size 0.16 0.16 1
+          }
+        }
+      ]
+    }
+  ]
+  name "S3 Sorting Diverter"
+}
+Solid {
+  translation 0 0.002 0
+  children [
+    Pose { translation 0 0 2.1 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 9.2 0.012 0.055 } } ] }
+    Pose { translation 0 0 -2.1 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 9.2 0.012 0.055 } } ] }
+    Pose { translation -4.55 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 0.055 0.012 4.2 } } ] }
+    Pose { translation 4.55 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 0.055 0.012 4.2 } } ] }
+    Pose { translation -2 0 1.55 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 1.35 0.012 0.045 } } ] }
+    Pose { translation 0 0 1.55 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 1.35 0.012 0.045 } } ] }
+    Pose { translation 2 0 1.55 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.68 0.05 roughness 0.8 } geometry Box { size 1.35 0.012 0.045 } } ] }
+  ]
+  name "Safety floor markings"
+}
+DEF ROLLER_00 Solid { translation -3.35 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 00" }
+DEF ROLLER_01 Solid { translation -2.95 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 01" }
+DEF ROLLER_02 Solid { translation -2.55 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 02" }
+DEF ROLLER_03 Solid { translation -2.15 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 03" }
+DEF ROLLER_04 Solid { translation -1.75 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 04" }
+DEF ROLLER_05 Solid { translation -1.35 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 05" }
+DEF ROLLER_06 Solid { translation -0.95 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 06" }
+DEF ROLLER_07 Solid { translation -0.55 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 07" }
+DEF ROLLER_08 Solid { translation -0.15 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 08" }
+DEF ROLLER_09 Solid { translation 0.25 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 09" }
+DEF ROLLER_10 Solid { translation 0.65 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 10" }
+DEF ROLLER_11 Solid { translation 1.05 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 11" }
+DEF ROLLER_12 Solid { translation 1.45 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 12" }
+DEF ROLLER_13 Solid { translation 1.85 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 13" }
+DEF ROLLER_14 Solid { translation 2.25 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 14" }
+DEF ROLLER_15 Solid { translation 2.65 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 15" }
+DEF ROLLER_16 Solid { translation 3.05 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 16" }
+DEF ROLLER_17 Solid { translation 3.45 0.31 0 rotation 1 0 0 1.5708 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 roughness 0.28 metalness 0.72 } geometry Cylinder { radius 0.075 height 0.91 } } ] name "Conveyor roller 17" }
+DEF PRESS_RAM Solid { translation 0 2.17 -1.35 children [ Shape { appearance PBRAppearance { baseColor 0.22 0.25 0.28 metalness 0.5 roughness 0.3 } geometry Box { size 0.62 0.2 0.68 } } Pose { translation 0 -0.25 0 children [ Shape { appearance PBRAppearance { baseColor 0.94 0.69 0.08 metalness 0.3 } geometry Box { size 0.42 0.34 0.48 } } ] } ] name "S2 servo press ram" }
+DEF ROBOT_ARM Solid { translation 2 1.35 -1.35 children [ Shape { appearance PBRAppearance { baseColor 0.14 0.17 0.2 metalness 0.6 } geometry Cylinder { radius 0.22 height 0.22 } } Pose { translation 0 0.42 0 rotation 0 0 1 0.42 children [ Shape { appearance PBRAppearance { baseColor 0.94 0.55 0.04 metalness 0.38 roughness 0.25 } geometry Box { size 0.18 0.78 0.18 } } ] } Pose { translation 0.23 0.84 0 rotation 0 0 1 -0.65 children [ Shape { appearance PBRAppearance { baseColor 0.94 0.55 0.04 metalness 0.38 roughness 0.25 } geometry Box { size 0.15 0.56 0.15 } } ] } Pose { translation 0.49 1.07 0 children [ Shape { appearance PBRAppearance { baseColor 0.22 0.25 0.28 metalness 0.55 } geometry Box { size 0.32 0.12 0.2 } } ] } ] name "S3 robotic inspection arm" }
+Solid { translation 0 0.83 -1.35 children [ Pose { translation -0.72 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.69 0.08 } geometry Box { size 0.07 1.48 0.07 } } ] } Pose { translation 0.72 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.69 0.08 } geometry Box { size 0.07 1.48 0.07 } } ] } Pose { translation 0 0.72 0 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.69 0.08 } geometry Box { size 1.5 0.07 0.07 } } ] } Pose { translation 0 -0.2 0 children [ Shape { appearance PBRAppearance { baseColor 0.18 0.21 0.24 metalness 0.45 } geometry Box { size 1.48 0.08 0.08 } } ] } ] name "S2 guarded safety portal" }
 Robot {
   name "ThinkForge Supervisor"
-  supervisor TRUE
   controller "webots_controller"
-  children [ ]
+  supervisor TRUE
 }

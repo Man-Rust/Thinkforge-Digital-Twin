@@ -59,3 +59,24 @@ checked-in integration contract and directly observed implementation gaps.
 
 - PLC Structured Text, Modbus bridge, historian schema, dashboard, simulator,
   optimizers, and Webots assets remain present.
+
+## Priority 4 — Presentation-ready Webots factory scene
+
+- [x] Add conveyor rollers, marked safety perimeter, guarded S2 press, and S3
+  inspection arm while retaining the existing station layout and product nodes.
+- [x] Animate conveyor rollers, press stroke, inspection arm, and diverter from
+  fresh PLC/historian state; display line state, speed, and production count.
+- [x] Keep motion fail-closed when telemetry is disconnected, invalid, or stale;
+  preserve the integration contract's `get_latest_telemetry()` data path and
+  `mm/s` to `m/s` conversion.
+- [x] Load the updated `thinkforge_factory.wbt` and start its Supervisor
+  controller in Webots R2027a. Corrected duplicate roller names found during
+  the first runtime load; the reloaded console shows controller startup only.
+- [x] Run `python run_demo.py --mode check`: configuration, SimPy twin, DEAP,
+  OR-Tools, bridge, HMI, and PLC file checks pass. The contract OpenPLC endpoint
+  at `127.0.0.1:1502` is offline in this environment.
+- [ ] Verify live moving animation against a fresh connected PLC snapshot. The
+  available historian row is stale (`2026-12-04T20:18:49Z`), so the controller
+  correctly reports STOPPED and does not animate the conveyor.
+- [ ] Run the pytest suite. The current Python environments do not have pytest
+  installed (`No module named pytest`). Controller syntax validation passed.

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d1117">
+    <title>ThinkForge | Industrial Digital Twin SCADA</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="ThinkForge Digital Twin SCADA">
+        <span class="brand-mark" aria-hidden="true">TF</span>
+        <span class="brand-copy">
+          <strong>THINKFORGE</strong>
+          <small>DIGITAL TWIN SCADA</small>
+        </span>
+      </a>
+
+      <nav class="view-tabs" aria-label="Dashboard views">
+        <button class="view-tab is-active" type="button" data-view-target="live-view" aria-selected="true">LIVE SCADA</button>
+        <button class="view-tab" type="button" data-view-target="benchmarks-view" aria-selected="false">AI &amp; BENCHMARKS</button>
+        <button class="view-tab" type="button" data-view-target="validation-view" aria-selected="false">TWIN VALIDATION</button>
+      </nav>
+
+      <button class="top-estop" id="top-estop" type="button" aria-label="Activate emergency stop">
+        <span class="estop-indicator" aria-hidden="true"></span>
+        <span id="top-estop-label">E-STOP</span>
+      </button>
+    </header>
+
+    <main>
+      <section class="status-rail" aria-label="Live line status">
+        <div class="status-item">
+          <span class="status-dot" id="plc-dot" aria-hidden="true"></span>
+          <span class="status-label">PLC</span>
+          <strong id="plc-status" class="status-value">CONNECTING</strong>
+        </div>
+        <div class="status-item">
+          <span class="status-dot" id="conveyor-dot" aria-hidden="true"></span>
+          <span class="status-label">CONVEYOR</span>
+          <strong id="conveyor-status" class="status-value">—</strong>
+        </div>
+        <div class="rail-metric">
+          <span>ACTIVE SPEED</span>
+          <strong><b id="active-speed-top">—</b><small>mm/s</small></strong>
+        </div>
+        <div class="rail-metric">
+          <span>PRODUCTION COUNT</span>
+          <strong id="production-count-top">—</strong>
+        </div>
+        <div class="rail-metric">
+          <span>LIVE POWER</span>
+          <strong><b id="power-top">—</b><small>kW</small></strong>
+        </div>
+        <div class="rail-connection">
+          <span class="status-dot is-muted" id="ws-dot" aria-hidden="true"></span>
+          <span id="ws-status">WebSocket connecting</span>
+        </div>
+      </section>
+
+      <section class="view is-active" id="live-view" data-view="live-view" aria-label="Live SCADA">
+        <div class="live-grid">
+          <section class="panel factory-panel" aria-labelledby="factory-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">LIVE CELL / REAL-TIME TWIN</p>
+                <h1 id="factory-title">Production Line</h1>
+              </div>
+              <div class="cell-state">
+                <span class="status-dot is-muted" id="cell-dot" aria-hidden="true"></span>
+                <strong id="cell-state-label">WAITING FOR PLC</strong>
+              </div>
+            </div>
+
+            <div class="canvas-wrap">
+              <canvas id="factory-canvas" role="img" aria-label="Linear factory line with infeed, preparation station, manufacturing bottleneck, inspection station and outfeed"></canvas>
+              <div class="canvas-caption">BACKEND CELL SNAPSHOT <span id="cell-snapshot-time">—</span></div>
+            </div>
+
+            <div class="station-grid" aria-label="Station telemetry">
+              <article class="station-card" data-station="s1">
+                <div class="station-card-head">
+                  <div><span class="station-code">S1</span><strong>Preparation</strong></div>
+                  <span class="queue-badge">Q <b id="q1-depth">—</b></span>
+                </div>
+                <div class="util-row"><span>UTILIZATION</span><strong id="s1-util">—</strong></div>
+                <div class="meter"><span id="s1-util-meter"></span></div>
+                <div class="station-part" id="s1-occupancy">No part at station</div>
+                <div class="meter meter-thin"><span id="s1-progress"></span></div>
+              </article>
+              <article class="station-card station-bottleneck" data-station="s2">
+                <div class="station-card-head">
+                  <div><span class="station-code">S2</span><strong>Manufacturing</strong></div>
+                  <span class="queue-badge">Q <b id="q2-depth">—</b></span>
+                </div>
+                <div class="util-row"><span>UTILIZATION</span><strong id="s2-util">—</strong></div>
+                <div class="meter"><span id="s2-util-meter"></span></div>
+                <div class="station-part" id="s2-occupancy">No part at station</div>
+                <div class="meter meter-thin"><span id="s2-progress"></span></div>
+                <div class="changeover-note" id="changeover-note" hidden></div>
+              </article>
+              <article class="station-card" data-station="s3">
+                <div class="station-card-head">
+                  <div><span class="station-code">S3</span><strong>Inspection</strong></div>
+                  <span class="queue-badge">Q <b id="q3-depth">—</b></span>
+                </div>
+                <div class="util-row"><span>UTILIZATION</span><strong id="s3-util">—</strong></div>
+                <div class="meter"><span id="s3-util-meter"></span></div>
+                <div class="station-part" id="s3-occupancy">No part at station</div>
+                <div class="meter meter-thin"><span id="s3-progress"></span></div>
+              </article>
+            </div>
+
+            <div class="factory-footer">
+              <div class="product-legend" aria-label="Part type legend">
+                <span><i class="type-dot type-a"></i>TYPE A</span>
+                <span><i class="type-dot type-b"></i>TYPE B</span>
+                <span><i class="type-dot type-c"></i>TYPE C</span>
+                <span class="legend-hint">PART LOCATIONS FROM LIVE CELL</span>
+              </div>
+              <div class="cell-controls">
+                <div class="time-scales" role="group" aria-label="Cell time scale">
+                  <span>TIME</span>
+                  <button type="button" data-time-scale="1">1×</button>
+                  <button type="button" data-time-scale="5">5×</button>
+                  <button type="button" data-time-scale="10">10×</button>
+                  <button type="button" data-time-scale="20">20×</button>
+                </div>
+                <label class="toggle-label" for="noise-toggle"><input id="noise-toggle" type="checkbox"> ±5% noise</label>
+                <button class="button button-subtle button-small" id="reset-batch" type="button">RESET BATCH</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="control-column" aria-label="PLC controls and optimizer">
+            <section class="panel safety-panel" aria-labelledby="safety-title">
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">PLC AUTHORITY / HARD INTERLOCKS</p>
+                  <h2 id="safety-title">Safety Control</h2>
+                </div>
+                <span class="safety-chip" id="safety-chip">UNVERIFIED</span>
+              </div>
+
+              <div class="gauge-layout">
+                <svg class="speed-gauge" viewBox="0 0 120 120" role="img" aria-label="Actual PLC active speed gauge, safe operating range 100 to 600 millimeters per second">
+                  <circle class="gauge-track" cx="60" cy="60" r="47"></circle>
+                  <circle class="gauge-safe" cx="60" cy="60" r="47"></circle>
+                  <circle class="gauge-value" id="gauge-value" cx="60" cy="60" r="47"></circle>
+                  <text class="gauge-number" id="gauge-number" x="60" y="57">—</text>
+                  <text class="gauge-unit" x="60" y="76">mm/s ACTIVE</text>
+                </svg>
+                <div class="gauge-meta">
+                  <span>ACTUAL PLC REGISTER</span>
+                  <strong><b id="active-speed">—</b> <small>mm/s</small></strong>
+                  <span class="safe-range">SAFE RANGE <b>100–600</b> mm/s</span>
+                  <span class="small-muted">Proposed speed is shown separately.</span>
+                </div>
+              </div>
+
+              <div class="interlock-banners" id="interlock-banners" aria-live="assertive"></div>
+
+              <div class="button-grid">
+                <button class="button button-start" id="plc-start" type="button">START</button>
+                <button class="button button-stop" id="plc-stop" type="button">STOP</button>
+                <button class="button button-warning" id="fault-s2" type="button">ACTIVATE S2 FAULT</button>
+                <button class="button button-estop" id="panel-estop" type="button">E-STOP</button>
+              </div>
+              <button class="button button-reset" id="reset-estop" type="button">RESET E-STOP — RESTART REMAINS MANUAL</button>
+
+              <form class="speed-form" id="speed-form">
+                <label for="speed-input">PROPOSE SPEED TO PLC <span>50–1200 mm/s</span></label>
+                <div class="speed-entry">
+                  <input id="speed-input" name="speed_mm_s" type="number" min="50" max="1200" step="1" inputmode="numeric" placeholder="Enter mm/s" required>
+                  <button class="button button-primary" id="send-speed" type="submit">SEND TO PLC</button>
+                </div>
+                <button class="unsafe-button" id="unsafe-speed" type="button">TEST UNSAFE PROPOSAL <strong>900 mm/s</strong></button>
+              </form>
+
+              <div class="exp4-row">
+                <div><strong>EXP 4 SAFETY PROOF</strong><small id="exp4-status">No run submitted this session</small></div>
+                <button class="button button-subtle button-small" id="run-exp4" type="button">RUN AUTO EXP 4</button>
+              </div>
+            </section>
+
+            <section class="panel optimizer-panel" aria-labelledby="optimizer-title">
+              <div class="panel-heading compact">
+                <div>
+                  <p class="eyebrow">SIMULATION / ACTUAL KPI OUTPUT</p>
+                  <h2 id="optimizer-title">AI Optimizer</h2>
+                </div>
+                <span class="mini-indicator">FIFO / SPT / OR-TOOLS / GA</span>
+              </div>
+              <label class="field-label" for="optimizer-method">METHOD</label>
+              <div class="optimizer-controls">
+                <select id="optimizer-method">
+                  <option value="fifo">FIFO</option>
+                  <option value="spt">SPT</option>
+                  <option value="ortools">OR-Tools</option>
+                  <option value="ga" selected>DEAP GA</option>
+                </select>
+                <label class="checkbox-label"><input id="optimizer-fault" type="checkbox"> S2 fault scenario <span>(600 s)</span></label>
+              </div>
+              <div class="optimizer-actions">
+                <button class="button button-primary" id="run-optimizer" type="button">RUN OPTIMIZER</button>
+                <button class="button button-subtle" id="apply-optimizer" type="button" disabled>APPLY SPEED &amp; SCHEDULE</button>
+              </div>
+              <div class="optimizer-result" id="optimizer-result" aria-live="polite">
+                <p class="empty-state">No optimizer result in this session.</p>
+              </div>
+              <p class="microcopy">Apply uses the existing optimizer route with PLC application enabled. The PLC validates each proposed speed.</p>
+            </section>
+          </aside>
+        </div>
+
+        <div class="bottom-grid">
+          <section class="panel chart-panel" aria-labelledby="speed-chart-title">
+            <div class="panel-heading compact">
+              <div><p class="eyebrow">PLC HISTORIAN / LAST 120 SAMPLES</p><h2 id="speed-chart-title">Speed &amp; Production</h2></div>
+              <div class="chart-legend">
+                <span><i class="legend-line legend-active"></i>ACTIVE</span>
+                <span><i class="legend-line legend-proposed"></i>PROPOSED</span>
+                <span><i class="legend-line legend-count"></i>COUNT</span>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="speed-chart" aria-label="Historian plot of proposed and actual active speeds with production count"></canvas></div>
+            <div class="chart-foot"><span>SAFE SPEED BAND <b>100–600 mm/s</b></span><span id="chart-sample-count">Awaiting historian data</span></div>
+          </section>
+
+          <section class="panel event-panel" aria-labelledby="event-title">
+            <div class="panel-heading compact">
+              <div><p class="eyebrow">SQLITE WAL / LIVE EVENTS</p><h2 id="event-title">Event Log</h2></div>
+              <span class="mini-indicator"><i class="live-pulse"></i>LIVE FEED</span>
+            </div>
+            <div class="event-table-wrap">
+              <table class="event-table">
+                <thead><tr><th>TIME</th><th>EVENT</th><th>DETAILS</th><th>SEVERITY</th></tr></thead>
+                <tbody id="event-rows"><tr><td colspan="4" class="empty-row">Waiting for historian events…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view secondary-view" id="benchmarks-view" data-view="benchmarks-view" aria-label="AI and benchmarks" hidden>
+        <div class="secondary-heading">
+          <div><p class="eyebrow">SIMULATION RESULTS / READ FROM EXISTING API</p><h1>AI &amp; Benchmarks</h1></div>
+          <button class="button button-subtle" data-reload-experiments type="button">REFRESH RESULTS</button>
+        </div>
+        <div class="panel" id="optimizer-archive">
+          <div class="panel-heading compact"><div><p class="eyebrow">CURRENT SESSION</p><h2>Optimizer Result</h2></div></div>
+          <div id="optimizer-archive-result"><p class="empty-state">Run an optimizer from Live SCADA to compare its genuine FIFO baseline and optimized KPI values here.</p></div>
+        </div>
+        <div class="plot-grid" id="benchmark-plots"></div>
+        <div class="experiment-tables" id="benchmark-tables"><p class="empty-state panel">Loading available experiment tables…</p></div>
+      </section>
+
+      <section class="view secondary-view" id="validation-view" data-view="validation-view" aria-label="Twin validation" hidden>
+        <div class="secondary-heading">
+          <div><p class="eyebrow">EXPERIMENT 2 / HISTORIAN AND SIMULATION DATA</p><h1>Twin Validation</h1></div>
+          <button class="button button-subtle" data-reload-experiments type="button">REFRESH RESULTS</button>
+        </div>
+        <div class="plot-grid" id="validation-plots"></div>
+        <div class="experiment-tables" id="validation-tables"><p class="empty-state panel">Loading validation records…</p></div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <footer class="page-footer"><span>THINKFORGE INDUSTRIAL DIGITAL TWIN</span><span>PLC STATE IS AUTHORITATIVE · UI COMMANDS DO NOT BYPASS INTERLOCKS</span></footer>
+  </body>
+</html>
