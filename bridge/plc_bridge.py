@@ -14,6 +14,7 @@ with CONTRACT_PATH.open("r", encoding="utf-8") as file:
     contract = json.load(file)
 
 modbus = contract["modbus"]
+modbus["host"] = os.environ.get("THINKFORGE_MODBUS_HOST", modbus["host"]).strip() or modbus["host"]
 modbus["port"] = int(os.environ.get("THINKFORGE_MODBUS_PORT", modbus["port"]))
 coils = modbus["coils"]
 registers = modbus["holding_registers"]

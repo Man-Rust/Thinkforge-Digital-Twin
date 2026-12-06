@@ -80,7 +80,7 @@ class TestRunDemo(unittest.TestCase):
 
         self.assertEqual(result, 0)
         self.assertEqual(len(factory.calls), 2)
-        self.assertTrue(factory.calls[0][0][1].endswith("bridge\\mock_plc.py"))
+        self.assertEqual(Path(factory.calls[0][0][1]).parts[-2:], ("bridge", "mock_plc.py"))
         server_command = factory.calls[1][0]
         self.assertEqual(server_command[1:3], ["-m", "scada.server"])
         self.assertIn("mock", server_command)

@@ -68,15 +68,68 @@
                 <p class="eyebrow">LIVE CELL / REAL-TIME TWIN</p>
                 <h1 id="factory-title">Production Line</h1>
               </div>
-              <div class="cell-state">
-                <span class="status-dot is-muted" id="cell-dot" aria-hidden="true"></span>
-                <strong id="cell-state-label">WAITING FOR PLC</strong>
+              <div class="heading-right-tools">
+                <div class="twin-mode-toggle" role="group" aria-label="Digital twin view mode">
+                  <button type="button" id="mode-btn-3d" class="is-active" data-twin-mode="3d">3D ROS TWIN</button>
+                  <button type="button" id="mode-btn-2d" data-twin-mode="2d">2D SCHEMATIC</button>
+                </div>
+                <div class="cell-state">
+                  <span class="status-dot is-muted" id="cell-dot" aria-hidden="true"></span>
+                  <strong id="cell-state-label">WAITING FOR PLC</strong>
+                </div>
               </div>
             </div>
 
             <div class="canvas-wrap">
-              <canvas id="factory-canvas" role="img" aria-label="Linear factory line with infeed, preparation station, manufacturing bottleneck, inspection station and outfeed"></canvas>
-              <div class="canvas-caption">BACKEND CELL SNAPSHOT <span id="cell-snapshot-time">—</span></div>
+              <canvas id="factory-canvas" hidden role="img" aria-label="Linear factory line with infeed, preparation station, manufacturing bottleneck, inspection station and outfeed"></canvas>
+
+              <div id="factory-3d-shell" class="factory-3d-shell">
+                <div class="ros-hud-bar">
+                  <div class="ros-hud-group" role="group" aria-label="3D camera presets">
+                    <span class="ros-tag">CAM</span>
+                    <button type="button" class="ros-btn is-active" data-cam-preset="iso">ISO</button>
+                    <button type="button" class="ros-btn" data-cam-preset="s1">S1 PREP</button>
+                    <button type="button" class="ros-btn" data-cam-preset="s2">S2 CNC</button>
+                    <button type="button" class="ros-btn" data-cam-preset="s3">S3 VISION</button>
+                    <button type="button" class="ros-btn" data-cam-preset="sort">SORT BINS</button>
+                    <button type="button" class="ros-btn" data-cam-preset="top">TOP</button>
+                  </div>
+                  <div class="ros-hud-group">
+                    <button type="button" id="toggle-tf-frames" class="ros-btn is-active" aria-pressed="true">TF FRAMES</button>
+                    <button type="button" id="toggle-3d-labels" class="ros-btn is-active" aria-pressed="true">LABELS</button>
+                    <span class="bin-pill bin-a">BIN A <b id="bin-count-a">0</b></span>
+                    <span class="bin-pill bin-b">BIN B <b id="bin-count-b">0</b></span>
+                    <span class="bin-pill bin-c">BIN C <b id="bin-count-c">0</b></span>
+                  </div>
+                </div>
+
+                <div id="factory-3d" class="factory-3d-stage" aria-label="Interactive 3D ROS-style factory digital twin"></div>
+
+                <aside id="station-inspector" class="station-inspector" aria-label="Selected station operation telemetry">
+                  <div class="inspector-head">
+                    <div class="inspector-tabs">
+                      <button type="button" class="insp-tab" data-inspect-station="s1">S1</button>
+                      <button type="button" class="insp-tab is-active" data-inspect-station="s2">S2</button>
+                      <button type="button" class="insp-tab" data-inspect-station="s3">S3</button>
+                    </div>
+                    <strong id="insp-title">S2 — CNC Machining (Bottleneck)</strong>
+                    <span id="insp-state-badge" class="insp-badge">IDLE</span>
+                  </div>
+                  <div class="inspector-metrics">
+                    <div><span>OPERATION</span><b id="insp-op">Waiting for PLC</b></div>
+                    <div><span>ACTIVE PART</span><b id="insp-part">None</b></div>
+                    <div><span>CYCLE / PROG</span><b id="insp-progress">0%</b></div>
+                    <div><span>QUEUE / UTIL</span><b id="insp-q-util">Q0 · 0%</b></div>
+                  </div>
+                  <div class="inspector-actions">
+                    <button type="button" id="hud-focus-cam" class="ros-btn">FOCUS CAM</button>
+                    <button type="button" id="hud-fault-toggle" class="ros-btn ros-btn-warn">TOGGLE S2 FAULT</button>
+                    <button type="button" id="hud-unsafe-test" class="ros-btn ros-btn-danger">TEST 900 mm/s</button>
+                  </div>
+                </aside>
+              </div>
+
+              <div class="canvas-caption">BACKEND CELL SNAPSHOT <span id="cell-snapshot-time">—</span> · DRAG TO ORBIT · CLICK S1/S2/S3 TO INSPECT</div>
             </div>
 
             <div class="station-grid" aria-label="Station telemetry">
